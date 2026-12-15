@@ -426,12 +426,18 @@ export async function deletePlayer(playerId: string) {
   if (error) throw error;
 }
 
+/**
+ * Renames go through rename_player, which applies the rule of canRenamePlayer:
+ * RLS lets only admins update `players` directly, and it hides the row from
+ * anyone else's UPDATE instead of reporting an error. A refusal throws one of
+ * the codes linkErrorKey knows.
+ */
 export async function updatePlayerName(playerId: string, newName: string) {
   markLocalMutation();
-  const { error } = await supabase
-    .from("players")
-    .update({ name: newName })
-    .eq("id", playerId);
+  const { error } = await supabase.rpc("rename_player", {
+    p_player_id: playerId,
+    p_name: newName,
+  });
 
   if (error) throw error;
 }
@@ -441,10 +447,10 @@ export async function updatePlayerAnonymousName(
   anonymousName: string,
 ) {
   markLocalMutation();
-  const { error } = await supabase
-    .from("players")
-    .update({ anonymous_name: anonymousName })
-    .eq("id", playerId);
+  const { error } = await supabase.rpc("rename_player", {
+    p_player_id: playerId,
+    p_anonymous_name: anonymousName,
+  });
 
   if (error) throw error;
 }
