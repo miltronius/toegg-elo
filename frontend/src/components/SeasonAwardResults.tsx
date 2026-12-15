@@ -18,18 +18,21 @@ interface SeasonAwardResultsProps {
 
 /**
  * Season Stats' "Season Awards" section for one season. Counted: every award
- * with the winners highlighted and the full ranking by votes ("No votes" for
- * an award nobody voted in). Closed but not counted: a note
- * that the results follow once an admin counts. Before that it shows nothing -
- * an open ballot has the vote nudge at the top of the dialog instead.
+ * with the winners highlighted and the full ranking by votes, equal votes
+ * sharing a place ("No votes" for an award nobody voted in). Closed but not
+ * counted: a note that the results follow once an admin counts. Before that it
+ * shows nothing - an open ballot has the vote nudge at the top of the dialog
+ * instead.
  */
 export function SeasonAwardResults({ season, seasons, results, players }: SeasonAwardResultsProps) {
   const { t } = useTranslation();
   // A snapshot is enough: the dialog is short-lived, and counting refetches.
   const [now] = useState(() => Date.now());
   const status = awardVotingStatus(season, nextSeasonOf(season, seasons), now);
-  const standings = useMemo(() => awardStandings(results, season.id), [results, season.id]);
-  const nameOf = (id: string) => players.find((p) => p.id === id)?.name ?? "?";
+  const standings = useMemo(
+    () => awardStandings(results, season.id, players),
+    [results, season.id, players],
+  );
 
   if (status !== "finalized" && status !== "closed") return null;
 
@@ -52,7 +55,7 @@ export function SeasonAwardResults({ season, seasons, results, players }: Season
                 <div className="award-result-winners">
                   {nominees
                     .filter((n) => n.isWinner)
-                    .map((n) => nameOf(n.playerId))
+                    .map((n) => n.name)
                     .join(" & ")}
                 </div>
               ) : (
@@ -61,8 +64,13 @@ export function SeasonAwardResults({ season, seasons, results, players }: Season
               {nominees.length > 0 && (
                 <ol className="award-result-ranking">
                   {nominees.map((n) => (
-                    <li key={n.playerId} className={n.isWinner ? "is-winner" : undefined}>
-                      <span>{nameOf(n.playerId)}</span>
+                    // The rank, not the position: a tie shares its number.
+                    <li
+                      key={n.playerId}
+                      value={n.rank}
+                      className={n.isWinner ? "is-winner" : undefined}
+                    >
+                      <span>{n.name}</span>
                       <span className="award-result-votes">
                         {t("seasonAwards.results.votes", { count: n.votes })}
                       </span>

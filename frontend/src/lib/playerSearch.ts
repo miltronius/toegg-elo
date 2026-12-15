@@ -21,7 +21,10 @@ export interface NamedPlayer {
  * where a reader expects (ä with a, not after z), matching the Swiss locale the
  * rest of the app formats with.
  */
-export function comparePlayerNames(a: NamedPlayer, b: NamedPlayer): number {
+export function comparePlayerNames(
+  a: Pick<NamedPlayer, "name">,
+  b: Pick<NamedPlayer, "name">,
+): number {
   return a.name.localeCompare(b.name, DATE_LOCALE, { sensitivity: "base" });
 }
 

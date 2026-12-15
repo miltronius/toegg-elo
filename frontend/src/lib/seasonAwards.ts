@@ -13,6 +13,7 @@
  */
 import { parseSwissDateTime, type ParsedMoment } from "./banners";
 import type { Me } from "./playerLinking";
+import { comparePlayerNames, type NamedPlayer } from "./playerSearch";
 import { RANKED_MIN_GAMES } from "./rosterFilter";
 import type { PlayerSeasonStats, Season } from "./supabase";
 
@@ -308,11 +309,22 @@ export type AwardResult = {
   is_winner: boolean;
 };
 
+/** One nominee's place in an award. */
+export type AwardNominee = {
+  playerId: string;
+  /** As the given player list has it; "?" for a player missing from it. */
+  name: string;
+  votes: number;
+  /** 1 + the nominees with more votes, so a tie shares a place (1, 1, 3). */
+  rank: number;
+  isWinner: boolean;
+};
+
 /** One award's outcome in a counted season, for display. */
 export type AwardStanding = {
   award: SeasonAward;
-  /** Most votes first; ties keep a stable order by player id. */
-  nominees: { playerId: string; votes: number; isWinner: boolean }[];
+  /** Most votes first, alphabetical within a tie. */
+  nominees: AwardNominee[];
   totalVotes: number;
   /**
    * Whether the award has a winner. A count always crowns the most-voted, so
@@ -324,13 +336,31 @@ export type AwardStanding = {
 /**
  * A counted season's results per award, in ballot order. The winners come from
  * the stored `is_winner` (the count decided them), not from re-deriving here.
+ * `players` is the list from get_players(), so a tie is ordered by the names
+ * this viewer sees - anonymous ones included.
  */
-export function awardStandings(results: AwardResult[], seasonId: string): AwardStanding[] {
+export function awardStandings(
+  results: AwardResult[],
+  seasonId: string,
+  players: NamedPlayer[],
+): AwardStanding[] {
+  const nameOf = new Map(players.map((p) => [p.id, p.name]));
   return SEASON_AWARDS.map((award) => {
-    const nominees = results
-      .filter((r) => r.season_id === seasonId && r.award_id === award.id)
-      .map((r) => ({ playerId: r.player_id, votes: r.votes, isWinner: r.is_winner }))
-      .sort((a, b) => b.votes - a.votes || a.playerId.localeCompare(b.playerId));
+    const rows = results.filter((r) => r.season_id === seasonId && r.award_id === award.id);
+    const nominees = rows
+      .map((r) => ({
+        playerId: r.player_id,
+        name: nameOf.get(r.player_id) ?? "?",
+        votes: r.votes,
+        rank: 1 + rows.filter((other) => other.votes > r.votes).length,
+        isWinner: r.is_winner,
+      }))
+      .sort(
+        (a, b) =>
+          b.votes - a.votes ||
+          comparePlayerNames(a, b) ||
+          a.playerId.localeCompare(b.playerId),
+      );
     const totalVotes = nominees.reduce((sum, n) => sum + n.votes, 0);
     return { award, nominees, totalVotes, awarded: nominees.some((n) => n.isWinner) };
   });

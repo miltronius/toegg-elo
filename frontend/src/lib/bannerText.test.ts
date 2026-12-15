@@ -172,6 +172,11 @@ describe("Season Awards results banner", () => {
     expect(bannerDisplayText(awardsBanner, anon, t)).toContain("⚔️ Anon p1");
   });
 
+  it("names tied winners alphabetically", () => {
+    const renamed = { ...ctx, players: [ctx.players[0], { id: "p2", name: "Zoe" }, { id: "p3", name: "Carla" }] };
+    expect(bannerDisplayText(awardsBanner, renamed, t)).toContain("🎉 Carla & Zoe");
+  });
+
   it("says so when no award reached the minimum", () => {
     const text = bannerDisplayText(awardsBanner, { ...ctx, awardResults: [] }, t);
     expect(text).toContain("banner.seasonAwardsNone");
