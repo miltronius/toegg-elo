@@ -1,5 +1,15 @@
 # toegg-elo-frontend
 
+## 1.14.1 (2026-12-15)
+
+### Patch Changes
+
+- [#142](https://github.com/miltronius/toegg-elo/pull/142) [`11dc7fc`](https://github.com/miltronius/toegg-elo/commit/11dc7fc3effc738d71e93fcb9c60879ae1c06816) Thanks [@miltronius](https://github.com/miltronius)! - Fix the newest matches showing no rating changes in History and on the leaderboard.
+  Reads of `elo_history`, `matches`, `player_season_stats` and `player_achievements` now page through Supabase's 1000-row response cap (`fetchAllRows`), which had silently dropped the newest rows. `calculate-elo` also checks every write and rolls back a half-recorded match instead of reporting success.
+
+- [#144](https://github.com/miltronius/toegg-elo/pull/144) [`fb70ae6`](https://github.com/miltronius/toegg-elo/commit/fb70ae6848204d95136725ea1470b52540aa9ba8) Thanks [@miltronius](https://github.com/miltronius)! - Season Awards: players with equal votes now share a place in the results.
+  `awardStandings` takes the player list and gives each nominee a competition rank (1, 1, 3). Ties are ordered by name instead of player id, in the results banner too.
+
 ## 1.14.0 (2026-10-31)
 
 ### Minor Changes
