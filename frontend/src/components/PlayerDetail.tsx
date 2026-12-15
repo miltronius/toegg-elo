@@ -37,7 +37,7 @@ import { AchievementGallery } from "./Achievements";
 import { GoalStatCard } from "./GoalStatCard";
 import { playerGoalTally } from "../lib/goals";
 import { useMe } from "../contexts/AuthContext";
-import { canClaimPlayer, canRenamePlayer } from "../lib/playerLinking";
+import { canClaimPlayer, canRenamePlayer, linkErrorKey } from "../lib/playerLinking";
 import { ClaimPlayerDialog } from "./ClaimPlayerDialog";
 import { ClaimedMarker } from "./ClaimedMarker";
 
@@ -117,8 +117,8 @@ export function PlayerDetail({
 }: PlayerDetailProps) {
   const { t } = useTranslation();
   const me = useMe();
-  // Name protection is UI-only until #118: a claimed player is renamed only
-  // by its owner or an admin.
+  // Mirrors rename_player: a claimed player is renamed only by its owner or an
+  // admin.
   const canRename = canRenamePlayer(player, me);
   const canClaim = canClaimPlayer(player, me);
   const [claimOpen, setClaimOpen] = useState(false);
@@ -327,6 +327,16 @@ export function PlayerDetail({
     )
     .find((h) => h.losses > 0);
 
+  // A refusal can still happen: someone may have claimed the player since this
+  // page loaded.
+  const renameErrorText = (error: unknown) => {
+    const key = linkErrorKey(error);
+    if (key) return t(key);
+    return error instanceof Error
+      ? error.message
+      : t("playerDetail.unknownError");
+  };
+
   const handleSaveName = async () => {
     if (newName === player.name || !newName.trim()) {
       setIsEditingName(false);
@@ -339,12 +349,7 @@ export function PlayerDetail({
       onPlayerUpdated?.();
       setIsEditingName(false);
     } catch (error) {
-      alert(
-        t("playerDetail.updateNameError") +
-          (error instanceof Error
-            ? error.message
-            : t("playerDetail.unknownError")),
-      );
+      alert(t("playerDetail.updateNameError") + renameErrorText(error));
       setNewName(player.name);
     } finally {
       setIsSaving(false);
@@ -368,12 +373,7 @@ export function PlayerDetail({
       setIsEditingAnon(false);
       onPlayerRefresh?.();
     } catch (error) {
-      alert(
-        t("playerDetail.updateAnonError") +
-          (error instanceof Error
-            ? error.message
-            : t("playerDetail.unknownError")),
-      );
+      alert(t("playerDetail.updateAnonError") + renameErrorText(error));
       setNewAnon(anonName);
     } finally {
       setIsSavingAnon(false);

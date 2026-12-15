@@ -4,11 +4,11 @@ import type { Player, Role } from "./supabase";
 export type Me = { role: Role | null; myPlayerId: string | null };
 
 /**
- * Name protection, UI side (the server doesn't enforce it until #118): admins
- * rename anyone, the linked owner renames their own player, and any user may
- * still rename a player nobody has claimed. Covers the real and anonymous name
- * alike - both are "who this is". Viewers never rename, even a linked one who
- * was demoted: RLS would refuse their write anyway.
+ * Name protection, UI side. Mirrors rename_player (20261215_rename_player.sql),
+ * which enforces it - change both together. Admins rename anyone, the linked
+ * owner renames their own player, and any user may still rename a player nobody
+ * has claimed. Covers the real and anonymous name alike - both are "who this
+ * is". Viewers never rename, even a linked one who was demoted.
  */
 export function canRenamePlayer(
   player: Pick<Player, "id" | "is_linked">,
@@ -31,7 +31,7 @@ export function canClaimPlayer(
   );
 }
 
-/** The codes the link RPCs raise (see 20260927_player_accounts.sql). */
+/** The codes the link RPCs and rename_player raise (see 20260927_player_accounts.sql). */
 export const LINK_ERROR_CODES = [
   "not_allowed",
   "account_not_eligible",
@@ -41,7 +41,7 @@ export const LINK_ERROR_CODES = [
   "not_linked",
 ] as const;
 
-/** Translation key for a link RPC error, or null for anything unexpected. */
+/** Translation key for a link or rename RPC error, or null for anything unexpected. */
 export function linkErrorKey(error: unknown): string | null {
   if (typeof error !== "object" || error === null || !("message" in error)) {
     return null;
