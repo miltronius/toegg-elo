@@ -50,14 +50,13 @@ export function bannerDisplayText(banner: Banner, ctx: BannerContext, t: TFuncti
 
 /** "🏆 S4 · Summer Awards: ⚔️ Anna · 🎉 Ben & Carla" - the awarded ones only. */
 function awardsBannerText(season: Season, ctx: BannerContext, t: TFunction): string {
-  const nameOf = (id: string) => ctx.players?.find((p) => p.id === id)?.name ?? "?";
-  const winners = awardStandings(ctx.awardResults ?? [], season.id)
+  const winners = awardStandings(ctx.awardResults ?? [], season.id, ctx.players ?? [])
     .filter((s) => s.awarded)
     .map(
       (s) =>
         `${s.award.icon} ${s.nominees
           .filter((n) => n.isWinner)
-          .map((n) => nameOf(n.playerId))
+          .map((n) => n.name)
           .join(" & ")}`,
     );
   const vars = { number: season.number, name: season.name };

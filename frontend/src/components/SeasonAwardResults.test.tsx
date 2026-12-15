@@ -66,6 +66,36 @@ describe("SeasonAwardResults", () => {
     expect(within(award("Most Improved")).getByText("No votes")).toBeInTheDocument();
   });
 
+  it("numbers tied nominees with the same place", () => {
+    render(
+      <SeasonAwardResults
+        season={season({ awards_finalized_at: iso(NOW - DAY / 2) })}
+        seasons={[season()]}
+        results={[
+          r("award_fun", "p1", 1),
+          r("award_fun", "p2", 3, true),
+          r("award_fun", "p3", 3, true),
+        ]}
+        players={[
+          { id: "p1", name: "Dave" },
+          { id: "p2", name: "Carla" },
+          { id: "p3", name: "Ben" },
+        ]}
+      />,
+    );
+    const fun = award("Most Fun to Play With");
+    expect(within(fun).getByText("Ben & Carla")).toBeInTheDocument();
+    expect(
+      within(fun)
+        .getAllByRole<HTMLLIElement>("listitem")
+        .map((li) => [li.value, li.textContent]),
+    ).toEqual([
+      [1, "Ben3 votes"],
+      [1, "Carla3 votes"],
+      [3, "Dave1 vote"],
+    ]);
+  });
+
   it("says the results are pending while a closed vote isn't counted", () => {
     render(<SeasonAwardResults season={season()} seasons={[season()]} results={[]} players={PLAYERS} />);
     expect(screen.getByText(/results follow once an admin counts/)).toBeInTheDocument();

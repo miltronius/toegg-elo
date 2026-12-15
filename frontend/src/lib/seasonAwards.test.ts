@@ -400,24 +400,34 @@ describe("awardStandings", () => {
     votes,
     is_winner,
   });
+  // Ids run against the alphabet, so an order by id can't pass for one by name.
+  const PLAYERS = [
+    { id: "p1", name: "Zoe" },
+    { id: "p2", name: "Özlem" },
+    { id: "p3", name: "Nina" },
+    { id: "p4", name: "Anna" },
+  ];
+  const fun = (results: AwardResult[]) =>
+    awardStandings(results, "s4", PLAYERS).find((s) => s.award.id === "award_fun")!;
 
   it("lists every award in ballot order, nominees by votes", () => {
     const got = awardStandings(
       [r("award_fun", "p2", 1), r("award_fun", "p1", 3, true), r("award_offense", "p9", 5, true, "s5")],
       "s4",
+      PLAYERS,
     );
     expect(got.map((s) => s.award.id)).toEqual(SEASON_AWARDS.map((a) => a.id));
-    const fun = got.find((s) => s.award.id === "award_fun")!;
-    expect(fun.nominees).toEqual([
-      { playerId: "p1", votes: 3, isWinner: true },
-      { playerId: "p2", votes: 1, isWinner: false },
+    const funAward = got.find((s) => s.award.id === "award_fun")!;
+    expect(funAward.nominees).toEqual([
+      { playerId: "p1", name: "Zoe", votes: 3, rank: 1, isWinner: true },
+      { playerId: "p2", name: "Özlem", votes: 1, rank: 2, isWinner: false },
     ]);
-    expect(fun.totalVotes).toBe(4);
-    expect(fun.awarded).toBe(true);
+    expect(funAward.totalVotes).toBe(4);
+    expect(funAward.awarded).toBe(true);
   });
 
   it("awards a single vote, and leaves only an award nobody voted in unawarded", () => {
-    const got = awardStandings([r("award_rookie", "p1", 1, true)], "s4");
+    const got = awardStandings([r("award_rookie", "p1", 1, true)], "s4", PLAYERS);
     expect(got.find((s) => s.award.id === "award_rookie")).toMatchObject({
       awarded: true,
       totalVotes: 1,
@@ -429,8 +439,27 @@ describe("awardStandings", () => {
     });
   });
 
-  it("keeps a shared win shared", () => {
-    const got = awardStandings([r("award_fun", "p2", 2, true), r("award_fun", "p1", 2, true)], "s4");
-    expect(got.find((s) => s.award.id === "award_fun")!.nominees.map((n) => n.playerId)).toEqual(["p1", "p2"]);
+  it("gives equal votes an equal rank and skips the places they take up", () => {
+    const { nominees } = fun([
+      r("award_fun", "p1", 3, true),
+      r("award_fun", "p2", 1),
+      r("award_fun", "p3", 3, true),
+      r("award_fun", "p4", 1),
+    ]);
+    expect(nominees.map((n) => [n.name, n.rank, n.isWinner])).toEqual([
+      ["Nina", 1, true],
+      ["Zoe", 1, true],
+      ["Anna", 3, false],
+      ["Özlem", 3, false],
+    ]);
+  });
+
+  it("orders a tie by name, umlauts beside their base letter", () => {
+    const tied = ["p1", "p2", "p3", "p4"].map((id) => r("award_fun", id, 2, true));
+    expect(fun(tied).nominees.map((n) => n.name)).toEqual(["Anna", "Nina", "Özlem", "Zoe"]);
+  });
+
+  it("shows a nominee missing from the player list as ?", () => {
+    expect(fun([r("award_fun", "gone", 1, true)]).nominees[0].name).toBe("?");
   });
 });
