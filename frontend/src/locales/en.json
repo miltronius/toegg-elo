@@ -375,6 +375,7 @@
     "meta": "Meta"
   },
   "timeline": {
+    "noFilterMatch": "Nothing on the timeline for this filter.",
     "title": "Timeline",
     "empty": "No matches recorded yet. Record a match to get started!",
     "today": "Today",
@@ -646,7 +647,20 @@
     "votingClosed": "Closed {{date}}",
     "votingFinalized": "Results are final"
   },
+  "playerFilter": {
+    "placeholder": "Filter by player…",
+    "addPlayer": "Add player…",
+    "selected": "Filtered players",
+    "remove": "Remove {{name}} from the filter",
+    "clear": "Clear",
+    "allOf": "Matches with all of them"
+  },
   "matchHistory": {
+    "seasonFilter": "Season",
+    "allSeasons": "All seasons",
+    "filteredCount_one": "{{count}} of {{total}} matches",
+    "filteredCount_other": "{{count}} of {{total}} matches",
+    "noFilterMatch": "No matches for this filter.",
     "title": "Match History",
     "empty": "No matches recorded yet. Record a match to get started!",
     "teamA": "Team A",

@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { Timeline } from "./Timeline";
+
+vi.mock("../contexts/AuthContext", () => ({
+  useMe: () => ({ role: "user", myPlayerId: null }),
+}));
 import type { Match, Player, Season } from "../lib/supabase";
 import type { PlayerAchievementRow } from "../lib/achievements";
 
@@ -120,5 +124,51 @@ describe("Timeline achievements", () => {
     const s1 = document.getElementById("timeline-season-1")!;
     expect(s2.compareDocumentPosition(day) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(day.compareDocumentPosition(s1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("Timeline player filter", () => {
+  it("keeps matches with all picked players and their achievements", async () => {
+    const userEvent = (await import("@testing-library/user-event")).default;
+    const other: Match = {
+      ...match("m3", "s2", "2026-07-02T12:00:00Z"),
+      team_a_player_1_id: "e",
+    };
+    render(
+      <Timeline
+        players={[...PLAYERS, player("e", "Emil")]}
+        matches={[match("m1", "s1", "2026-04-10T12:00:00Z"), other]}
+        eloHistory={new Map()}
+        allAchievementRows={[
+          {
+            id: "x1",
+            player_id: "b",
+            achievement_id: "democracy",
+            unlocked_at: "2026-06-15T09:30:00Z",
+            meta: null,
+            season_id: "s1",
+          },
+        ]}
+        seasons={[S1, S2]}
+      />,
+    );
+    const balls = () =>
+      [...document.querySelectorAll(".dashboard-event-icon")].filter((e) => e.textContent === "⚽");
+    expect(balls()).toHaveLength(2);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("combobox"));
+    await user.click(screen.getByRole("option", { name: /Emil/ }));
+    // Only m3 has Emil; season starts and ends stay, Ben's achievement goes.
+    expect(document.querySelector(".dashboard-event-body")).toHaveTextContent("Emil");
+    expect(screen.queryByText(/Democracy!/)).not.toBeInTheDocument();
+    expect(screen.getByText("S2 · Summer started")).toBeInTheDocument();
+    expect(balls()).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Remove Emil from the filter" }));
+    await user.click(screen.getByRole("combobox"));
+    await user.click(screen.getByRole("option", { name: /Ben/ }));
+    expect(screen.getByText(/Democracy!/)).toBeInTheDocument();
+    expect(balls()).toHaveLength(2); // Ben played both
   });
 });

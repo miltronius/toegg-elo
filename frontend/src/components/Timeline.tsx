@@ -11,7 +11,9 @@ import {
   visibleItems,
   withSeasonBands,
 } from "../lib/timelineSeasons";
+import { matchHasPlayers } from "../lib/matchFilter";
 import { SectionNav } from "./SectionNav";
+import { PlayerFilter } from "./PlayerFilter";
 
 interface DashboardProps {
   players: Player[];
@@ -369,6 +371,42 @@ function buildTimeline(
   return daySections;
 }
 
+/**
+ * The timeline narrowed to `playerIds` (#107). Runs on the finished timeline
+ * rather than on its inputs, so ranks and podiums are still the league's real
+ * ones - filtering the matches first would rank the picked players among
+ * themselves. Matches need all picked players (`matchHasPlayers`); rank
+ * changes and achievements are kept for any of them; season starts and ends
+ * always stay, as they frame everything else. Days left empty are dropped.
+ */
+function filterDaySections(
+  days: DaySection[],
+  playerIds: readonly string[],
+): DaySection[] {
+  if (playerIds.length === 0) return days;
+  const picked = new Set(playerIds);
+  const result: DaySection[] = [];
+  for (const day of days) {
+    const groups: EventGroup[] = [];
+    for (const group of day.groups) {
+      if (group.kind === "matches") {
+        const events = group.events.filter((e) => matchHasPlayers(e.match, playerIds));
+        if (events.length > 0) groups.push({ kind: "matches", events });
+      } else if (group.kind === "achievements") {
+        const events = group.events.filter((e) => picked.has(e.row.player_id));
+        if (events.length > 0) groups.push({ kind: "achievements", events });
+      } else if (group.kind === "rankings") {
+        const events = group.events.filter((e) => picked.has(e.playerId));
+        if (events.length > 0) groups.push({ kind: "rankings", events });
+      } else {
+        groups.push(group);
+      }
+    }
+    if (groups.length > 0) result.push({ date: day.date, groups });
+  }
+  return result;
+}
+
 function formatDay(date: string, t: TFunction): string {
   const d = new Date(date + "T12:00:00Z");
   const today = new Date().toISOString().slice(0, 10);
@@ -501,6 +539,14 @@ export function Timeline({
       buildTimeline(players, matches, eloHistory, allAchievementRows, seasons),
     [players, matches, eloHistory, allAchievementRows, seasons],
   );
+  const [filterPlayerIds, setFilterPlayerIds] = useState<string[]>([]);
+  const shownDays = useMemo(
+    () => filterDaySections(daySections, filterPlayerIds),
+    [daySections, filterPlayerIds],
+  );
+  const hasFilteredMatches = shownDays.some((d) =>
+    d.groups.some((g) => g.kind !== "season" && g.kind !== "season_start"),
+  );
 
   // Render only the most recent day-sections; the full timeline is still
   // computed above (correctness). We start small and append more batches via
@@ -508,11 +554,11 @@ export function Timeline({
   const INITIAL_DAYS = 7;
   const BATCH_DAYS = 7;
   const [visibleCount, setVisibleCount] = useState(INITIAL_DAYS);
-  const hasMore = daySections.length > visibleCount;
+  const hasMore = shownDays.length > visibleCount;
 
   // Each season's band above its days; only the bands and days in reach of
   // the rendered days are drawn (see visibleItems).
-  const items = useMemo(() => withSeasonBands(daySections, seasons), [daySections, seasons]);
+  const items = useMemo(() => withSeasonBands(shownDays, seasons), [shownDays, seasons]);
   const shownItems = visibleItems(items, visibleCount);
   const seasonsNewestFirst = useMemo(
     () => [...seasons].sort((a, b) => b.number - a.number),
@@ -570,8 +616,23 @@ export function Timeline({
         onReveal={revealSeason}
       />
       <div className="card">
-        <h2>{t("timeline.title")}</h2>
+        <div className="flex items-start justify-between flex-wrap gap-2.5 mb-4">
+          <h2 className="m-0">{t("timeline.title")}</h2>
+          <PlayerFilter
+            players={players}
+            value={filterPlayerIds}
+            onChange={(ids) => {
+              setFilterPlayerIds(ids);
+              setVisibleCount(INITIAL_DAYS);
+            }}
+          />
+        </div>
         {awardNudge}
+        {filterPlayerIds.length > 0 && !hasFilteredMatches && (
+          <p className="text-center text-text-light py-8">
+            {t("timeline.noFilterMatch")}
+          </p>
+        )}
         <div className="dashboard-timeline">
           {shownItems.map((item) => {
             if (item.kind === "season") {
