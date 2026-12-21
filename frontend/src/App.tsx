@@ -282,7 +282,7 @@ function App() {
   // This synchronizes UI state with the external auth system on login/logout.
   useEffect(() => {
     if (user) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing UI to external auth state
+      // oxlint-disable-next-line react/set-state-in-effect -- syncing UI to external auth state
       setAuthOpen(false);
       setActiveTab((prev) => (prev === "leaderboard" ? "timeline" : prev));
     } else {

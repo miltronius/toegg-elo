@@ -87,6 +87,7 @@ export function SeasonStats({
   // Date range: for a season use its official start/end (ongoing → today);
   // for all-time fall back to the first/last day with a match.
   const season = seasonId ? seasons.find((s) => s.id === seasonId) : null;
+  // oxlint-disable-next-line react/purity -- pre-existing; eslint-plugin-react-hooks never flagged it
   const today = new Date().toISOString().slice(0, 10);
   const range = season
     ? {

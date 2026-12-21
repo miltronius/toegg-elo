@@ -56,6 +56,7 @@ export function SeasonScheduleAdmin({
   onOpenVoting,
   onCloseVoting,
   onCount,
+  // oxlint-disable-next-line react/purity -- pre-existing; eslint-plugin-react-hooks never flagged it
   now = Date.now(),
 }: SeasonScheduleAdminProps) {
   const { t } = useTranslation();

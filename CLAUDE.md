@@ -12,7 +12,7 @@ TöggELO (Töggeli Elo) - a dashboard to track 2v2 table soccer (foosball) match
 ```bash
 pnpm dev        # Start dev server on port 5173
 pnpm build      # Production build
-pnpm lint       # ESLint on src/
+pnpm lint       # oxlint on src/ (config: .oxlintrc.json)
 pnpm test       # Vitest unit/component tests (run once)
 pnpm test:watch # Vitest in watch mode
 pnpm preview    # Preview production build
@@ -40,7 +40,7 @@ Copy `frontend/.env.example` to `frontend/.env.local` and fill in:
 ## Architecture
 
 ### Stack
-- **Frontend:** React 19 + Vite + TypeScript, Recharts for Elo history charts, `d3-force-3d` for the relationship graph's 2D/3D layout math (rendering is our own SVG), `@react95/core` for Win95 theme chrome, `react-i18next` for translations
+- **Frontend:** React 19 + Vite 8 + TypeScript, Vitest, oxlint, Recharts for Elo history charts, `d3-force-3d` for the relationship graph's 2D/3D layout math (rendering is our own SVG), `@react95/core` for Win95 theme chrome, `react-i18next` for translations
 - **Backend:** Supabase (PostgreSQL + Auth + RLS)
 - **Edge Function:** Deno (`supabase/functions/calculate-elo/`) for Elo computation
 - **Package manager:** pnpm
@@ -192,6 +192,9 @@ Versioned with changesets (v3). The versioned package is `toegg-elo-frontend` (p
 - **Folding a change into the current release** instead of bumping: add its entry under the newest heading by hand and ship it without a changeset (how #127 went into 1.10.0). Keep headings as `## x.y.z (yyyy-mm-dd)` - the parser, the date stamp and the tag step all read them.
 - The workflow sets `HUSKY: "0"`: `changesets/action` commits the Version PR itself, and the pre-commit hook needs `deno`, which the runner doesn't have.
 - **Announce** (Admin → Message Banner) creates the release banner for the running build; needs `20260926_release_banners.sql` (applied on staging and prod).
+
+### Linting
+`pnpm lint` is **oxlint** (`frontend/.oxlintrc.json`, migrated from the old ESLint flat config with `@oxlint/migrate`: ESLint + typescript-eslint recommended, plus the React hooks/Compiler rules, which oxlint ships natively as `react/*`). Suppress with `// oxlint-disable-next-line react/<rule> -- reason`; `--report-unused-disable-directives` fails on stale ones. oxlint's React Compiler rules flag a few spots the ESLint plugin never did (`Date.now()` in render, setState in a reset effect in PlayerDetail/BannerAdmin); those carry disables marked "pre-existing" and are fair game for a cleanup.
 
 ### Type checking
 `pnpm build` runs `vite build` only, and `pnpm lint` is not type-aware, so **neither catches type errors**. `pnpm exec tsc --noEmit` does, but currently reports pre-existing errors in `Leaderboard.tsx` (null index types, `Array.prototype.at` needing a newer `lib`) (the old `supabase.ts` `import.meta.env` ones went away with `src/vite-env.d.ts`). Worth knowing before trusting a green build.
