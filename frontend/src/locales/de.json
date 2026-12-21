@@ -375,6 +375,7 @@
     "meta": "Meta"
   },
   "timeline": {
+    "noFilterMatch": "Nichts auf der Timeline für diesen Filter.",
     "title": "Timeline",
     "empty": "Noch keine Spiele erfasst. Erfasse ein Spiel, um zu beginnen!",
     "today": "Heute",
@@ -646,7 +647,20 @@
     "votingClosed": "Beendet am {{date}}",
     "votingFinalized": "Ergebnis steht fest"
   },
+  "playerFilter": {
+    "placeholder": "Nach Spieler filtern…",
+    "addPlayer": "Spieler hinzufügen…",
+    "selected": "Gefilterte Spieler",
+    "remove": "{{name}} aus dem Filter entfernen",
+    "clear": "Zurücksetzen",
+    "allOf": "Spiele mit allen davon"
+  },
   "matchHistory": {
+    "seasonFilter": "Saison",
+    "allSeasons": "Alle Saisons",
+    "filteredCount_one": "{{count}} von {{total}} Spielen",
+    "filteredCount_other": "{{count}} von {{total}} Spielen",
+    "noFilterMatch": "Keine Spiele für diesen Filter.",
     "title": "Spielverlauf",
     "empty": "Noch keine Spiele erfasst. Erfasse ein Spiel, um zu beginnen!",
     "teamA": "Team A",
