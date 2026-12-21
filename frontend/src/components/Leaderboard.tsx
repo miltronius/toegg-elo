@@ -15,6 +15,7 @@ import { Player, EloHistory, Season, PlayerSeasonStats } from "../lib/supabase";
 import { didLose, didWin } from "../lib/eloHistory";
 import { DATE_LOCALE } from "../lib/i18n";
 import { useMe } from "../contexts/AuthContext";
+import { Avatar } from "./Avatar";
 import {
   RANKED_MIN_GAMES,
   ROSTER_FILTERS,
@@ -476,6 +477,9 @@ export function Leaderboard({
     else diff = winrateOf(b) - winrateOf(a);
     return sortAsc ? -diff : diff;
   });
+  // Pictures only take room once someone has one; viewers never get any, so
+  // their board is unchanged (#148).
+  const showAvatars = tableRows.some((p) => p.avatar_path);
   const snapshots = buildSnapshots(
     visiblePlayers,
     effectiveHistory,
@@ -824,7 +828,21 @@ export function Leaderboard({
                         )}
                       </td>
                     )}
-                    <td className="name">{player.name}</td>
+                    <td className="name">
+                      {showAvatars ? (
+                        <span className="name-with-avatar">
+                          <Avatar
+                            name={player.name}
+                            path={player.avatar_path}
+                            seed={player.id}
+                            size={1.75}
+                          />
+                          {player.name}
+                        </span>
+                      ) : (
+                        player.name
+                      )}
+                    </td>
                     <td className="elo">{player.current_elo}</td>
                     <td className="winrate">{winrate}%</td>
                   </tr>

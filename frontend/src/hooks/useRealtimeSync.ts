@@ -10,6 +10,7 @@ const WATCHED_TABLES = [
   "players",
   "seasons",
   "team_names",
+  "team_avatars",
   "banners",
 ] as const;
 

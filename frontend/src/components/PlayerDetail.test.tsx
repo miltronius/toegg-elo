@@ -12,6 +12,9 @@ vi.mock("../lib/supabase", () => ({
   claimPlayer: vi.fn(),
   updatePlayerName,
   updatePlayerAnonymousName,
+  setPlayerAvatar: vi.fn(),
+  uploadAvatar: vi.fn(),
+  removeAvatarFile: vi.fn(),
 }));
 vi.mock("../contexts/AuthContext", () => ({
   useMe: () => ({ role: "user", myPlayerId: null }),

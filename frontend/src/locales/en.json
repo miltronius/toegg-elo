@@ -95,7 +95,8 @@
       "account_already_linked": "This account is already linked to a player.",
       "player_already_linked": "Someone has already claimed this player.",
       "player_not_found": "That player no longer exists.",
-      "not_linked": "That player isn't linked to an account."
+      "not_linked": "That player isn't linked to an account.",
+      "invalid_avatar": "That picture couldn't be stored."
     }
   },
   "userManagement": {
@@ -491,6 +492,17 @@
     "label": "Goals scored : received",
     "atLeast": "at least",
     "estimateHint": "Games recorded without a score count the losing side as 0 goals, so the real totals may be higher"
+  },
+  "avatar": {
+    "upload": "Add a picture",
+    "change": "Change picture",
+    "remove": "Remove picture",
+    "errors": {
+      "not_an_image": "That file isn't an image.",
+      "too_large": "That image is too large (max. 20 MB).",
+      "unreadable": "That image couldn't be read. Try a JPEG or PNG.",
+      "uploadFailed": "The picture couldn't be saved. Please try again."
+    }
   },
   "teamDetail": {
     "winstreak": "Winstreak",

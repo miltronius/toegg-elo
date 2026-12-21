@@ -6,6 +6,7 @@ import {
   getMatches,
   getAllEloHistory,
   getTeamNames,
+  getTeamAvatars,
   getAllPlayerAchievements,
   getActiveSeason,
   getSeasons,
@@ -21,6 +22,7 @@ import {
   Match,
   EloHistory,
   TeamNameRow,
+  TeamAvatarRow,
   Season,
   PlayerSeasonStats,
   Banner,
@@ -72,6 +74,7 @@ interface AppData {
   matches: Match[];
   eloHistory: Map<string, EloHistory[]>;
   teamNames: TeamNameRow[];
+  teamAvatars: TeamAvatarRow[];
   allAchievementRows: PlayerAchievementRow[];
   activeSeason: Season | null;
   seasons: Season[];
@@ -96,6 +99,7 @@ async function fetchAppData(): Promise<AppData> {
     allHistory,
     banners,
     awardResults,
+    teamAvatars,
   ] = await Promise.all([
     getPlayers(),
     getMatches(),
@@ -111,6 +115,11 @@ async function fetchAppData(): Promise<AppData> {
     getSeasonAwardResults().catch((e: Error) => {
       console.warn("Could not load award results:", e.message);
       return [] as AwardResult[];
+    }),
+    // Same for team pictures (#148) before their migration.
+    getTeamAvatars().catch((e: Error) => {
+      console.warn("Could not load team avatars:", e.message);
+      return [] as TeamAvatarRow[];
     }),
   ]);
 
@@ -131,6 +140,7 @@ async function fetchAppData(): Promise<AppData> {
     matches,
     eloHistory,
     teamNames,
+    teamAvatars,
     allAchievementRows,
     activeSeason,
     seasons,
@@ -144,6 +154,7 @@ async function fetchAppData(): Promise<AppData> {
 const EMPTY_PLAYERS: Player[] = [];
 const EMPTY_MATCHES: Match[] = [];
 const EMPTY_TEAM_NAMES: TeamNameRow[] = [];
+const EMPTY_TEAM_AVATARS: TeamAvatarRow[] = [];
 const EMPTY_ACHIEVEMENTS: PlayerAchievementRow[] = [];
 const EMPTY_SEASONS: Season[] = [];
 const EMPTY_SEASON_STATS: PlayerSeasonStats[] = [];
@@ -224,6 +235,7 @@ function App() {
   const matches = data?.matches ?? EMPTY_MATCHES;
   const eloHistory = data?.eloHistory ?? EMPTY_ELO_HISTORY;
   const teamNames = data?.teamNames ?? EMPTY_TEAM_NAMES;
+  const teamAvatars = data?.teamAvatars ?? EMPTY_TEAM_AVATARS;
   const allAchievementRows = data?.allAchievementRows ?? EMPTY_ACHIEVEMENTS;
   const activeSeason = data?.activeSeason ?? null;
   const seasons = data?.seasons ?? EMPTY_SEASONS;
@@ -320,8 +332,8 @@ function App() {
     setSelectedSeason(season);
 
   const teams = useMemo(
-    () => computeTeamStats(matches, players, teamNames),
-    [matches, players, teamNames],
+    () => computeTeamStats(matches, players, teamNames, teamAvatars),
+    [matches, players, teamNames, teamAvatars],
   );
 
   // The team dialog opens from the season-scoped Teams tab, so its player
@@ -596,6 +608,7 @@ function App() {
             matches={matches}
             players={players}
             teamNames={teamNames}
+            teamAvatars={teamAvatars}
             seasons={seasons}
             selectedSeason={effectiveSeason}
             onSeasonSelect={handleSeasonSelect}
@@ -702,6 +715,7 @@ function App() {
             refresh();
             setSelectedTeam(null);
           }}
+          onRefresh={refresh}
         />
       )}
       {authOpen && <AuthScreen onClose={() => setAuthOpen(false)} />}

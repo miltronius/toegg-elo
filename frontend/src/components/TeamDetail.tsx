@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Player, upsertTeamName } from "../lib/supabase";
+import { Player, setTeamAvatar, upsertTeamName } from "../lib/supabase";
 import {
   TeamStats,
   getTeamDisplayName,
@@ -8,6 +8,7 @@ import {
   teamColor,
 } from "../lib/teamUtils";
 import { GoalStatCard } from "./GoalStatCard";
+import { AvatarEditor } from "./AvatarEditor";
 
 interface TeamDetailProps {
   team: TeamStats;
@@ -16,6 +17,8 @@ interface TeamDetailProps {
   canEdit: boolean;
   onClose: () => void;
   onNamesUpdated: () => void;
+  /** Refetches without closing, after a picture change. */
+  onRefresh?: () => void;
 }
 
 export function TeamDetail({
@@ -25,6 +28,7 @@ export function TeamDetail({
   canEdit,
   onClose,
   onNamesUpdated,
+  onRefresh,
 }: TeamDetailProps) {
   const { t } = useTranslation();
   const [name, setName] = useState(team.nameRow?.name ?? "");
@@ -96,7 +100,17 @@ export function TeamDetail({
             paddingLeft: "0.75rem",
           }}
         >
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <AvatarEditor
+              name={getTeamDisplayName(team, players)}
+              path={team.avatarPath}
+              color={teamColor(team)}
+              canEdit={canEdit}
+              save={(path) =>
+                setTeamAvatar(team.player_id_lo, team.player_id_hi, path)
+              }
+              onSaved={onRefresh}
+            />
             <h2 className="text-2xl font-bold text-text m-0">
               {getTeamDisplayName(team, players)}
             </h2>
