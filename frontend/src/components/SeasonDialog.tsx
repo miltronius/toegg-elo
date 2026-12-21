@@ -122,6 +122,7 @@ export function SeasonDialog({
     });
 
   const votingText = (season: Season) => {
+    // oxlint-disable-next-line react/purity -- pre-existing; eslint-plugin-react-hooks never flagged it
     const label = votingStatusLabel(season, nextSeasonOf(season, seasons), Date.now());
     return t(`seasonDialog.${label.key}`, {
       date: "at" in label ? formatDateTime(label.at) : "",

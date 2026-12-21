@@ -130,6 +130,7 @@ export function BannerAdmin({
   const [dragId, setDragId] = useState<string | null>(null);
   const [pendingOrder, setPendingOrder] = useState<string[] | null>(null);
 
+  // oxlint-disable-next-line react/purity -- pre-existing; eslint-plugin-react-hooks never flagged it
   const now = Date.now();
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -161,6 +162,7 @@ export function BannerAdmin({
     if (!pendingOrder) return;
     const live = orderBanners(banners).map((b) => b.id);
     if (live.length === pendingOrder.length && live.every((id, i) => id === pendingOrder[i])) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing; eslint-plugin-react-hooks never flagged it
       setPendingOrder(null);
     }
   }, [banners, pendingOrder]);

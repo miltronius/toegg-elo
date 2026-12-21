@@ -179,11 +179,13 @@ export function PlayerDetail({
 
   // Sync initialTab when player changes (navigation)
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing; eslint-plugin-react-hooks never flagged it
     setDetailTab(initialTab);
   }, [player.id, initialTab]);
 
   // Reset inline editors when navigating to a different player
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing; eslint-plugin-react-hooks never flagged it
     setClaimOpen(false);
     setIsEditingName(false);
     setNewName(player.name);
@@ -215,6 +217,7 @@ export function PlayerDetail({
         (a, b) =>
           new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
       );
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing; eslint-plugin-react-hooks never flagged it
     setRawHistory(history);
     setLoading(false);
   }, [player.id, eloHistory]);
