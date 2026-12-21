@@ -7,6 +7,7 @@ import {
   Player,
   PlayerSeasonStats,
   Season,
+  TeamAvatarRow,
   TeamNameRow,
 } from "../lib/supabase";
 import {
@@ -20,6 +21,9 @@ import {
 } from "../lib/teamUtils";
 import { colors } from "../lib/colors";
 import { useMe } from "../contexts/AuthContext";
+import { Avatar } from "./Avatar";
+
+const EMPTY_TEAM_AVATARS: TeamAvatarRow[] = [];
 
 function TeamTooltip({
   children,
@@ -80,6 +84,7 @@ interface TeamsProps {
   matches: Match[];
   players: Player[];
   teamNames: TeamNameRow[];
+  teamAvatars?: TeamAvatarRow[];
   seasons: Season[];
   selectedSeason: Season | null;
   onSeasonSelect: (season: Season | null) => void;
@@ -95,6 +100,7 @@ export function Teams({
   matches,
   players,
   teamNames,
+  teamAvatars = EMPTY_TEAM_AVATARS,
   seasons,
   selectedSeason,
   onSeasonSelect,
@@ -146,11 +152,19 @@ export function Teams({
   );
 
   const teams = useMemo(
-    () => computeTeamStats(filteredMatches, effectivePlayers, teamNames),
-    [filteredMatches, effectivePlayers, teamNames],
+    () =>
+      computeTeamStats(
+        filteredMatches,
+        effectivePlayers,
+        teamNames,
+        teamAvatars,
+      ),
+    [filteredMatches, effectivePlayers, teamNames, teamAvatars],
   );
 
   const eligible = teams.filter((t: TeamStats) => t.matchesPlayed >= 2);
+  // Pictures only take room once some team has one (#148).
+  const showAvatars = eligible.some((t) => t.avatarPath);
 
   const filtered = eligible.filter(
     (t) =>
@@ -382,7 +396,15 @@ export function Teams({
                       color={teamColor(team)}
                     >
                       <div style={{ padding: "1rem" }}>
-                        <div>
+                        <div className={showAvatars ? "name-with-avatar" : undefined}>
+                          {showAvatars && (
+                            <Avatar
+                              name={getTeamDisplayName(team, players)}
+                              path={team.avatarPath}
+                              color={teamColor(team)}
+                              size={1.75}
+                            />
+                          )}
                           {getTeamDisplayName(team, players)}
                         </div>
                         {(team.nameRow?.alias_1 || team.nameRow?.alias_2) && (
@@ -472,6 +494,15 @@ export function Teams({
                     <span style={{ marginRight: "0.35rem" }}>
                       {MEDALS[globalRankMap.get(team.key)!]}
                     </span>
+                  )}
+                  {showAvatars && (
+                    <Avatar
+                      name={getTeamDisplayName(team, players)}
+                      path={team.avatarPath}
+                      color={teamColor(team)}
+                      size={1.5}
+                      className="avatar-inline"
+                    />
                   )}
                   {getTeamDisplayName(team, players)}
                   {isMyTeam(team) && yourTeamBadge}

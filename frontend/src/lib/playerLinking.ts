@@ -39,6 +39,7 @@ export const LINK_ERROR_CODES = [
   "player_already_linked",
   "player_not_found",
   "not_linked",
+  "invalid_avatar",
 ] as const;
 
 /** Translation key for a link or rename RPC error, or null for anything unexpected. */

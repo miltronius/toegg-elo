@@ -18,6 +18,7 @@ import {
   claimPlayer,
   updatePlayerName,
   updatePlayerAnonymousName,
+  setPlayerAvatar,
   EloHistory,
   Match,
   Player,
@@ -40,6 +41,7 @@ import { useMe } from "../contexts/AuthContext";
 import { canClaimPlayer, canRenamePlayer, linkErrorKey } from "../lib/playerLinking";
 import { ClaimPlayerDialog } from "./ClaimPlayerDialog";
 import { ClaimedMarker } from "./ClaimedMarker";
+import { AvatarEditor } from "./AvatarEditor";
 
 interface HeadToHead {
   playerId: string;
@@ -407,6 +409,15 @@ export function PlayerDetail({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4 gap-3">
+          <AvatarEditor
+            key={player.id}
+            name={player.name}
+            path={player.avatar_path}
+            seed={player.id}
+            canEdit={canRename}
+            save={(path) => setPlayerAvatar(player.id, path)}
+            onSaved={onPlayerRefresh}
+          />
           {isEditingName && canRename ? (
             <div className="flex items-center gap-2 flex-1">
               <input
@@ -439,7 +450,7 @@ export function PlayerDetail({
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
               <h2
                 onClick={canRename ? () => setIsEditingName(true) : undefined}
                 className={`text-2xl font-bold m-0${

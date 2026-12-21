@@ -3,6 +3,7 @@ import { recomputeAllAchievements, type AwardVoterRow } from "./achievements";
 import { didLose, didWin } from "./eloHistory";
 import { fetchAllRows } from "./fetchAll";
 import { releaseBannerMessage, releaseBannerWindow } from "./banners";
+import { avatarFileName } from "./avatars";
 import type { AwardId, AwardResult, AwardTurnout, AwardVote } from "./seasonAwards";
 
 // The anon key is also known as the publishable key in Supabase
@@ -175,6 +176,12 @@ export type Player = {
   anonymous_name: string | null;
   /** Whether an account has claimed this player. Never says which account. */
   is_linked: boolean;
+  /**
+   * Object name of the player's picture in the `avatars` bucket (#148). Only
+   * user/admin callers get it - for anyone else it's null, since a face would
+   * undo the anonymous name. Turn it into a URL with `avatarUrl`.
+   */
+  avatar_path?: string | null;
 };
 
 /**
@@ -808,6 +815,80 @@ export async function upsertTeamName(
     },
     { onConflict: "player_id_lo,player_id_hi" },
   );
+  if (error) throw error;
+}
+
+// ---- Profile pictures (#148) ----
+
+const AVATAR_BUCKET = "avatars";
+
+/**
+ * Upload an already prepared picture (see `prepareAvatar`) under a fresh
+ * random name and return that name. Nothing points at it until
+ * `setPlayerAvatar`/`setTeamAvatar` stores it.
+ */
+export async function uploadAvatar(blob: Blob): Promise<string> {
+  const name = avatarFileName(blob.type);
+  if (!name) throw new Error("invalid_avatar");
+  const { error } = await supabase.storage
+    .from(AVATAR_BUCKET)
+    .upload(name, blob, { contentType: blob.type, cacheControl: "31536000" });
+  if (error) throw error;
+  return name;
+}
+
+/**
+ * Best-effort removal of a picture nobody points at any more. The policy only
+ * lets the uploader or an admin delete, so this can quietly do nothing.
+ */
+export async function removeAvatarFile(path: string): Promise<void> {
+  const { error } = await supabase.storage.from(AVATAR_BUCKET).remove([path]);
+  if (error) console.warn("Could not remove old avatar:", error.message);
+}
+
+/**
+ * Set (or with null, remove) a player's picture through set_player_avatar,
+ * which applies the rename rule (canRenamePlayer). Refusals throw codes
+ * linkErrorKey knows.
+ */
+export async function setPlayerAvatar(
+  playerId: string,
+  path: string | null,
+): Promise<void> {
+  markLocalMutation();
+  const { error } = await supabase.rpc("set_player_avatar", {
+    p_player_id: playerId,
+    p_path: path,
+  });
+  if (error) throw error;
+}
+
+export type TeamAvatarRow = {
+  player_id_lo: string;
+  player_id_hi: string;
+  avatar_path: string;
+};
+
+/** Empty for viewers and visitors (RLS), like `Player.avatar_path`. */
+export async function getTeamAvatars(): Promise<TeamAvatarRow[]> {
+  const { data, error } = await supabase
+    .from("team_avatars")
+    .select("player_id_lo, player_id_hi, avatar_path");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function setTeamAvatar(
+  playerIdLo: string,
+  playerIdHi: string,
+  path: string | null,
+): Promise<void> {
+  markLocalMutation();
+  const { error } = await supabase.rpc("set_team_avatar", {
+    p_player_id_lo: playerIdLo,
+    p_player_id_hi: playerIdHi,
+    p_path: path,
+  });
   if (error) throw error;
 }
 

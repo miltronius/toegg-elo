@@ -13,6 +13,7 @@ A dashboard to track 2v2 table soccer (foosball) matches and rank players using 
 - **Achievements tab** - per-player achievement tracking; the overview's hover tooltip lists who earned each achievement, and for common ones flips to show who hasn't earned it yet (users/admins only)
 - **Admin tab** - user role management, one-click achievement recompute, and message-banner management (admins only)
 - **Message banner** - announcements scrolling right-to-left across the top of the app. Admins can write one, schedule it (show from / show until, with 1 week / 2 weeks / 1 month presets), aim it at everyone or at signed-in users only, switch it on and off, and drag banners into the order they scroll. A new season announces itself automatically for 14 days; that banner is editable like any other, and left alone it shows in each viewer's own language
+- **Profile pictures** for players and teams - click the round picture in a player's or team's dialog to upload one (cropped and scaled in the browser). Shown to signed-in users and admins only, so viewers' anonymous names stay anonymous
 - Match history with per-match Elo changes and season badge
 - Season support: all views filter by season; each season has its own K-factor
 

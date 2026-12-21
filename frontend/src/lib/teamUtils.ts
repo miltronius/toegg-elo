@@ -1,5 +1,5 @@
 import { Match, Player, PlayerSeasonStats, Season } from "./supabase";
-import { TeamNameRow } from "./supabase";
+import { TeamAvatarRow, TeamNameRow } from "./supabase";
 import { hashHue, hslHex } from "./colors";
 import { GoalTally, addMatchGoals, emptyGoalTally } from "./goals";
 
@@ -51,6 +51,8 @@ export type TeamStats = {
   currentStreak: number;
   currentLoseStreak: number;
   nameRow: TeamNameRow | null;
+  /** The team's picture (#148); null without one, and always for viewers. */
+  avatarPath?: string | null;
   rivals: { key: string; matchesPlayed: number; wins: number; losses: number }[];
   goals: GoalTally;
 };
@@ -96,10 +98,17 @@ export function computeTeamStats(
   matches: Match[],
   players: Player[],
   teamNames: TeamNameRow[],
+  teamAvatars: TeamAvatarRow[] = [],
 ): TeamStats[] {
   const playerMap = new Map(players.map((p) => [p.id, p]));
   const nameMap = new Map(
     teamNames.map((r) => [teamKey(r.player_id_lo, r.player_id_hi), r]),
+  );
+  const avatarMap = new Map(
+    teamAvatars.map((r) => [
+      teamKey(r.player_id_lo, r.player_id_hi),
+      r.avatar_path,
+    ]),
   );
 
   // Sort chronologically so winHistory order is correct for streak computation
@@ -190,6 +199,7 @@ export function computeTeamStats(
         currentStreak: trailingStreak(data.winHistory, true),
         currentLoseStreak: trailingStreak(data.winHistory, false),
         nameRow: nameMap.get(key) ?? null,
+        avatarPath: avatarMap.get(key) ?? null,
         rivals,
         goals: data.goals,
       };

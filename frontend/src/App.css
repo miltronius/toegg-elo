@@ -4081,3 +4081,100 @@ td.winrate {
 [data-theme="win95"] .changelog-release--focus {
   border-radius: 0;
 }
+
+/* ---- Profile pictures (#148) ---- */
+.avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: var(--color-bg-light);
+  vertical-align: middle;
+}
+.avatar-initials {
+  color: white;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  user-select: none;
+}
+.avatar-inline {
+  margin-right: 0.4rem;
+}
+.name-with-avatar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.avatar-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+.avatar-editor-button {
+  position: relative;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  line-height: 0;
+}
+.avatar-editor-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.avatar-editor-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 1.25rem;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.avatar-editor-button:hover .avatar-editor-overlay,
+.avatar-editor-button:focus-visible .avatar-editor-overlay,
+.avatar-editor-button:disabled .avatar-editor-overlay {
+  opacity: 1;
+}
+.avatar-editor-button:disabled {
+  cursor: progress;
+}
+.avatar-editor-remove {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-light);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.avatar-editor-remove:hover {
+  color: var(--color-error);
+}
+.avatar-editor-error {
+  max-width: 10rem;
+  margin: 0;
+  color: var(--color-error);
+  font-size: 0.72rem;
+  text-align: center;
+}
+/* Win95 has no round things: a sunken square frame instead. */
+[data-theme="win95"] .avatar,
+[data-theme="win95"] .avatar-editor-button,
+[data-theme="win95"] .avatar-editor-overlay {
+  border-radius: 0;
+}
+[data-theme="win95"] .avatar {
+  box-shadow:
+    inset -1px -1px #fff,
+    inset 1px 1px #808080;
+}

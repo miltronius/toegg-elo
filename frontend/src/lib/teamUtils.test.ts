@@ -86,6 +86,15 @@ describe("computeTeamStats", () => {
     expect(computeTeamStats([], players, [])).toHaveLength(0);
   });
 
+  it("attaches each team's picture by pair, in either order (#148)", () => {
+    const matches: Match[] = [match("bbb", "aaa", "ccc", "ddd", "A")];
+    const teams = computeTeamStats(matches, players, [], [
+      { player_id_lo: "aaa", player_id_hi: "bbb", avatar_path: "ab.webp" },
+    ]);
+    expect(teams.find((t) => t.key === "aaa:bbb")?.avatarPath).toBe("ab.webp");
+    expect(teams.find((t) => t.player_id_lo === "ccc")?.avatarPath).toBeNull();
+  });
+
   it("canonicalises (A,B) and (B,A) as the same team", () => {
     const matches: Match[] = [
       match("aaa", "bbb", "ccc", "ddd", "A"),
