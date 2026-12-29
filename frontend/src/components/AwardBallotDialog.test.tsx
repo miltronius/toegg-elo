@@ -43,6 +43,7 @@ const player = (id: string, name: string): Player => ({
   created_at: iso(T0),
   anonymous_name: null,
   is_linked: false,
+  deleted_at: null,
 });
 const PLAYERS = [
   player("p1", "Anna"),
@@ -237,5 +238,28 @@ describe("AwardBallotDialog", () => {
     const { user, onClose } = setup();
     await user.click(screen.getByRole("button", { name: "Done" }));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+describe("AwardBallotDialog - deleted players", () => {
+  const without = (id: string) =>
+    PLAYERS.map((p) => (p.id === id ? { ...p, deleted_at: iso(T0) } : p));
+
+  it("can't be nominated", () => {
+    setup({ players: without("p2") });
+    expect(nomineeNames(award(/Offensive/))).toEqual(["Dario"]);
+  });
+
+  it("keep a vote they already have, without a warning", async () => {
+    const { user } = setup({ players: without("p2"), votes: [vote("award_offense", "p2")] });
+    await user.click(screen.getByRole("button", { name: /Offensive/ }));
+    expect(card(award(/Offensive/), "Ben")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByText(/doesn't qualify/)).not.toBeInTheDocument();
+  });
+
+  it("don't keep an award open that nobody else qualifies for", () => {
+    // Ben is the only rookie besides you.
+    setup({ players: without("p2") });
+    expect(screen.getByRole("button", { name: /Rookie/ })).toBeDisabled();
   });
 });

@@ -1,4 +1,5 @@
 import type { Player, Role } from "./supabase";
+import { isDeleted } from "./deletedPlayers";
 
 /** Who is looking: the signed-in role and their linked player, if any. */
 export type Me = { role: Role | null; myPlayerId: string | null };
@@ -19,19 +20,20 @@ export function canRenamePlayer(
   return !player.is_linked || player.id === me.myPlayerId;
 }
 
-/** Mirrors claim_player: a user/admin with no player, on an unclaimed one. */
+/** Mirrors claim_player: a user/admin with no player, on an unclaimed one who isn't deleted. */
 export function canClaimPlayer(
-  player: Pick<Player, "is_linked">,
+  player: Pick<Player, "is_linked" | "deleted_at">,
   me: Me,
 ): boolean {
   return (
     (me.role === "user" || me.role === "admin") &&
     me.myPlayerId === null &&
-    !player.is_linked
+    !player.is_linked &&
+    !isDeleted(player)
   );
 }
 
-/** The codes the link RPCs and rename_player raise (see 20260927_player_accounts.sql). */
+/** The codes the link, rename and delete RPCs raise (see 20260927_player_accounts.sql). */
 export const LINK_ERROR_CODES = [
   "not_allowed",
   "account_not_eligible",
@@ -39,9 +41,14 @@ export const LINK_ERROR_CODES = [
   "player_already_linked",
   "player_not_found",
   "not_linked",
+  "player_deleted",
+  "player_has_matches",
+  "player_not_deleted",
+  "deletion_date_invalid",
+  "deletion_date_before_last_game",
 ] as const;
 
-/** Translation key for a link or rename RPC error, or null for anything unexpected. */
+/** Translation key for a link, rename or delete RPC error, or null for anything unexpected. */
 export function linkErrorKey(error: unknown): string | null {
   if (typeof error !== "object" || error === null || !("message" in error)) {
     return null;

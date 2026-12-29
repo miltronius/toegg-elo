@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { canClaimPlayer, canRenamePlayer, linkErrorKey } from "./playerLinking";
 
-const unclaimed = { id: "p1", is_linked: false };
-const claimed = { id: "p1", is_linked: true };
+const unclaimed = { id: "p1", is_linked: false, deleted_at: null };
+const claimed = { id: "p1", is_linked: true, deleted_at: null };
 
 describe("canRenamePlayer", () => {
   it("lets an admin rename anyone, claimed or not", () => {
@@ -35,6 +35,10 @@ describe("canClaimPlayer", () => {
   it("hides it once either side is linked", () => {
     expect(canClaimPlayer(claimed, { role: "user", myPlayerId: null })).toBe(false);
     expect(canClaimPlayer(unclaimed, { role: "user", myPlayerId: "p9" })).toBe(false);
+  });
+  it("never offers a deleted player", () => {
+    const deleted = { ...unclaimed, deleted_at: "2026-12-10T12:00:00Z" };
+    expect(canClaimPlayer(deleted, { role: "user", myPlayerId: null })).toBe(false);
   });
   it("never offers it to a viewer", () => {
     expect(canClaimPlayer(unclaimed, { role: "viewer", myPlayerId: null })).toBe(false);

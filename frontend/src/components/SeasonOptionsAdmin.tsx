@@ -8,6 +8,7 @@ import {
   type Season,
 } from "../lib/supabase";
 import { nextSeasonOf } from "../lib/seasonAwards";
+import { AdminCard } from "./AdminCard";
 import { SeasonScheduleAdmin } from "./SeasonScheduleAdmin";
 
 interface SeasonOptionsAdminProps {
@@ -45,9 +46,8 @@ export function SeasonOptionsAdmin({ seasons, onChanged, now: fixedNow }: Season
   ];
 
   return (
-    <div className="card mt-6">
-      <h2>{t("seasonDialog.seasonOptionsTitle")}</h2>
-      <p className="text-text-light text-[0.85rem] mt-1 mb-4">
+    <AdminCard id="seasons" title={t("seasonDialog.seasonOptionsTitle")}>
+      <p className="text-text-light text-[0.85rem] mb-4">
         {t("seasonDialog.seasonOptionsHint")}
       </p>
       {managed.length === 0 ? (
@@ -80,6 +80,6 @@ export function SeasonOptionsAdmin({ seasons, onChanged, now: fixedNow }: Season
           />
         ))
       )}
-    </div>
+    </AdminCard>
   );
 }

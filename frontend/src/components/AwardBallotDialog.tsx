@@ -5,6 +5,7 @@ import type { Player, PlayerSeasonStats, Season } from "../lib/supabase";
 import { useMe } from "../contexts/AuthContext";
 import { DATE_LOCALE } from "../lib/i18n";
 import { RANKED_MIN_GAMES } from "../lib/rosterFilter";
+import { isDeleted, statsOfActivePlayers } from "../lib/deletedPlayers";
 import { sortPlayersByName } from "../lib/playerSearch";
 import { NomineeCard } from "./NomineeCard";
 import { AwardCard } from "./AwardCard";
@@ -53,7 +54,8 @@ const formatDate = (ms: number) =>
  * is saved as it's made (cast_award_vote), so there's nothing to submit and any
  * award can be skipped; clicking the picked card again clears it. A pick who
  * stopped qualifying stays visible with a warning - blanking it would hide
- * that the vote is at risk.
+ * that the vote is at risk. A deleted player isn't offered, but a vote they
+ * already have stands, without that warning.
  *
  * Portalled to <body> above SeasonDialog (z-[1000]), which it can open from.
  */
@@ -72,7 +74,13 @@ export function AwardBallotDialog({
   const [picks, setPicks] = useState(() => picksForSeason(votes, season.id));
   const [saving, setSaving] = useState<Partial<Record<AwardId, boolean>>>({});
   const [errors, setErrors] = useState<Partial<Record<AwardId, string>>>({});
-  const votable = votableAwardIds(season, seasons, seasonStats, myPlayerId, picks);
+  const votable = votableAwardIds(
+    season,
+    seasons,
+    statsOfActivePlayers(seasonStats, players),
+    myPlayerId,
+    picks,
+  );
   const [active, setActive] = useState<AwardId>(
     () =>
       (SEASON_AWARDS.find((a) => votable.has(a.id) && !picks[a.id]) ??
@@ -173,7 +181,9 @@ export function AwardBallotDialog({
           const ids = eligible.get(award.id) ?? new Set<string>();
           const current = picks[award.id] ?? "";
           const nominees = sortedPlayers.filter(
-            (p) => p.id !== myPlayerId && (ids.has(p.id) || p.id === current),
+            (p) =>
+              p.id !== myPlayerId &&
+              ((ids.has(p.id) && !isDeleted(p)) || p.id === current),
           );
           const headingId = `award-${award.id}`;
           return (

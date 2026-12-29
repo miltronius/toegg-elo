@@ -175,6 +175,8 @@ export type Player = {
   anonymous_name: string | null;
   /** Whether an account has claimed this player. Never says which account. */
   is_linked: boolean;
+  /** When an admin deleted this player; null for everyone else (lib/deletedPlayers.ts). */
+  deleted_at: string | null;
 };
 
 /**
@@ -401,28 +403,34 @@ export async function deleteMatch(matchId: string) {
   }
 }
 
-export async function deletePlayer(playerId: string) {
+/**
+ * Deletes a player (admin, delete_player). `permanently` is for a player without
+ * a match and is refused (player_has_matches) if they turn out to have one;
+ * otherwise they are flagged, which restorePlayer undoes. Either way their
+ * matches stay - those are also three other players' results.
+ */
+export async function deletePlayer(playerId: string, permanently: boolean) {
   markLocalMutation();
-  // Delete all elo_history for this player
-  await supabase.from("elo_history").delete().eq("player_id", playerId);
+  const { error } = await supabase.rpc("delete_player", {
+    p_player_id: playerId,
+    p_permanently: permanently,
+  });
+  if (error) throw error;
+}
 
-  // Delete all matches involving this player
-  const { data: matches } = await supabase
-    .from("matches")
-    .select("id")
-    .or(
-      `team_a_player_1_id.eq.${playerId},team_a_player_2_id.eq.${playerId},team_b_player_1_id.eq.${playerId},team_b_player_2_id.eq.${playerId}`,
-    );
+export async function restorePlayer(playerId: string) {
+  markLocalMutation();
+  const { error } = await supabase.rpc("restore_player", { p_player_id: playerId });
+  if (error) throw error;
+}
 
-  if (matches) {
-    for (const match of matches) {
-      await deleteMatch(match.id);
-    }
-  }
-
-  // Delete the player
-  const { error } = await supabase.from("players").delete().eq("id", playerId);
-
+/** Moves a deleted player's date, i.e. where their graph lines end (admin). */
+export async function setPlayerDeletionDate(playerId: string, iso: string) {
+  markLocalMutation();
+  const { error } = await supabase.rpc("set_player_deletion_date", {
+    p_player_id: playerId,
+    p_deleted_at: iso,
+  });
   if (error) throw error;
 }
 

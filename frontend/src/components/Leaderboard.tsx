@@ -12,9 +12,18 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { Player, EloHistory, Season, PlayerSeasonStats } from "../lib/supabase";
-import { didLose, didWin } from "../lib/eloHistory";
+import { didWin } from "../lib/eloHistory";
+import { chartTooltipStyle } from "../lib/colors";
 import { DATE_LOCALE } from "../lib/i18n";
 import { useMe } from "../contexts/AuthContext";
+import {
+  buildEloProgressionData,
+  buildEloProgressionDataByDate,
+  buildSnapshots,
+  lastPointIndex,
+  type Snapshot,
+} from "../lib/leaderboardCharts";
+import { activePlayers, isDeleted } from "../lib/deletedPlayers";
 import {
   RANKED_MIN_GAMES,
   ROSTER_FILTERS,
@@ -35,13 +44,6 @@ interface LeaderboardProps {
   onSeasonSelect?: (season: Season | null) => void;
   playerSeasonStats?: PlayerSeasonStats[];
   onPlayerClick?: (player: Player) => void;
-}
-
-interface Snapshot {
-  player_id: string;
-  elo: number;
-  rank: number;
-  match_index: number;
 }
 
 const playerColor = (i: number, total: number) =>
@@ -78,107 +80,12 @@ function computePlayerStreaks(history: EloHistory[]): {
   return { win, lose };
 }
 
-function buildSnapshots(
-  players: Player[],
-  history: EloHistory[],
-  isSeasonView = false,
-): Snapshot[] {
-  if (!history.length) return [];
-  const sorted = [...history].sort(
-    (a, b) =>
-      new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
-  );
-  const matchOrder: string[] = [];
-  const byMatch: Record<string, EloHistory[]> = {};
-  for (const h of sorted) {
-    if (!byMatch[h.match_id]) {
-      byMatch[h.match_id] = [];
-      matchOrder.push(h.match_id);
-    }
-    byMatch[h.match_id].push(h);
-  }
-
-  // In season view: only rank players who actually appear in this season's history,
-  // and normalize their ELOs so everyone starts at 1500.
-  const seenPlayerIds = new Set(sorted.map((h) => h.player_id));
-  const seasonStartElo: Record<string, number> = {};
-  if (isSeasonView) {
-    for (const h of sorted) {
-      if (seasonStartElo[h.player_id] === undefined) {
-        seasonStartElo[h.player_id] = h.elo_before;
-      }
-    }
-  }
-  const normalize = (playerId: string, allTimeElo: number) => {
-    if (!isSeasonView) return allTimeElo;
-    const start = seasonStartElo[playerId];
-    return start !== undefined ? 1500 + (allTimeElo - start) : allTimeElo;
-  };
-
-  const currentElo: Record<string, number> = {};
-  const firstSeen: Record<string, boolean> = {};
-  for (const h of sorted) {
-    if (!firstSeen[h.player_id]) {
-      currentElo[h.player_id] = h.elo_before;
-      firstSeen[h.player_id] = true;
-    }
-  }
-  players.forEach((p) => {
-    if (currentElo[p.id] === undefined) currentElo[p.id] = p.current_elo;
-  });
-
-  const currentWins: Record<string, number> = {};
-  const currentLosses: Record<string, number> = {};
-
-  const rankablePlayers = isSeasonView
-    ? players.filter((p) => seenPlayerIds.has(p.id))
-    : players;
-
-  const snapshots: Snapshot[] = [];
-  matchOrder.forEach((matchId, matchIdx) => {
-    for (const h of byMatch[matchId]) {
-      currentElo[h.player_id] = h.elo_after;
-      if (didWin(h))
-        currentWins[h.player_id] = (currentWins[h.player_id] ?? 0) + 1;
-      else if (didLose(h))
-        currentLosses[h.player_id] = (currentLosses[h.player_id] ?? 0) + 1;
-    }
-    const winrateOf = (id: string) => {
-      const w = currentWins[id] ?? 0;
-      const l = currentLosses[id] ?? 0;
-      const t = w + l;
-      return t > 0 ? w / t : 0;
-    };
-    const ranked = [...rankablePlayers]
-      .map((p) => ({
-        id: p.id,
-        elo: normalize(p.id, currentElo[p.id] ?? p.current_elo),
-      }))
-      .sort((a, b) => b.elo - a.elo || winrateOf(b.id) - winrateOf(a.id));
-    ranked.forEach(({ id, elo }, i) =>
-      snapshots.push({
-        player_id: id,
-        elo,
-        rank: i + 1,
-        match_index: matchIdx,
-      }),
-    );
-  });
-  return snapshots;
-}
-
+/** A player's line through their own points, which come in match order. */
 function buildPath(
-  playerId: string,
-  matchIndices: number[],
-  snapshots: Snapshot[],
+  pts: Snapshot[],
   xScale: (m: number) => number,
   yScale: (r: number) => number,
 ): string {
-  const pts = matchIndices
-    .map((m) =>
-      snapshots.find((s) => s.player_id === playerId && s.match_index === m),
-    )
-    .filter(Boolean) as Snapshot[];
   if (pts.length < 2) return "";
   return pts
     .map((pt, i) => {
@@ -192,142 +99,16 @@ function buildPath(
     .join(" ");
 }
 
-function buildEloProgressionData(
-  players: Player[],
-  history: EloHistory[],
-  isSeasonView = false,
-): Record<string, number | string>[] {
-  if (!history.length) return [];
-  const sorted = [...history].sort(
-    (a, b) =>
-      new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
-  );
+const winrateOf = (p: Player) => {
+  const t = p.wins + p.losses;
+  return t > 0 ? p.wins / t : 0;
+};
 
-  // Season view: normalize ELO so each player starts at 1500.
-  // elo_history always stores all-time values; season ELO = 1500 + (alltime - season_start).
-  const seasonStartElo: Record<string, number> = {};
-  if (isSeasonView) {
-    for (const h of sorted) {
-      if (seasonStartElo[h.player_id] === undefined) {
-        seasonStartElo[h.player_id] = h.elo_before;
-      }
-    }
-  }
-  const normalize = (playerId: string, allTimeElo: number) => {
-    if (!isSeasonView) return allTimeElo;
-    const start = seasonStartElo[playerId];
-    return start !== undefined ? 1500 + (allTimeElo - start) : allTimeElo;
-  };
+/** ELO desc, winrate as the tiebreaker. */
+const byElo = (a: Player, b: Player) =>
+  b.current_elo - a.current_elo || winrateOf(b) - winrateOf(a);
 
-  const matchOrder: string[] = [];
-  const byMatch: Record<string, EloHistory[]> = {};
-  for (const h of sorted) {
-    if (!byMatch[h.match_id]) {
-      byMatch[h.match_id] = [];
-      matchOrder.push(h.match_id);
-    }
-    byMatch[h.match_id].push(h);
-  }
-  const currentElo: Record<string, number> = {};
-  const firstSeen: Record<string, boolean> = {};
-  for (const h of sorted) {
-    if (!firstSeen[h.player_id]) {
-      currentElo[h.player_id] = h.elo_before;
-      firstSeen[h.player_id] = true;
-    }
-  }
-  players.forEach((p) => {
-    if (currentElo[p.id] === undefined) currentElo[p.id] = p.current_elo;
-  });
-
-  const startPoint: Record<string, number | string> = { label: "Start" };
-  players.forEach((p) => {
-    startPoint[p.name] = normalize(p.id, currentElo[p.id] ?? p.current_elo);
-  });
-  const data: Record<string, number | string>[] = [startPoint];
-
-  matchOrder.forEach((matchId, idx) => {
-    for (const h of byMatch[matchId]) currentElo[h.player_id] = h.elo_after;
-    const point: Record<string, number | string> = { label: `M${idx + 1}` };
-    players.forEach((p) => {
-      point[p.name] = normalize(p.id, currentElo[p.id] ?? p.current_elo);
-    });
-    data.push(point);
-  });
-  return data;
-}
-
-function buildEloProgressionDataByDate(
-  players: Player[],
-  history: EloHistory[],
-  isSeasonView = false,
-  locale = "en",
-): Record<string, number | string>[] {
-  if (!history.length) return [];
-  const sorted = [...history].sort(
-    (a, b) =>
-      new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
-  );
-
-  // Season view: normalize ELO so each player starts at 1500.
-  const seasonStartElo: Record<string, number> = {};
-  if (isSeasonView) {
-    for (const h of sorted) {
-      if (seasonStartElo[h.player_id] === undefined) {
-        seasonStartElo[h.player_id] = h.elo_before;
-      }
-    }
-  }
-  const normalize = (playerId: string, allTimeElo: number) => {
-    if (!isSeasonView) return allTimeElo;
-    const start = seasonStartElo[playerId];
-    return start !== undefined ? 1500 + (allTimeElo - start) : allTimeElo;
-  };
-
-  const currentElo: Record<string, number> = {};
-  const firstSeen: Record<string, boolean> = {};
-  for (const h of sorted) {
-    if (!firstSeen[h.player_id]) {
-      currentElo[h.player_id] = h.elo_before;
-      firstSeen[h.player_id] = true;
-    }
-  }
-  players.forEach((p) => {
-    if (currentElo[p.id] === undefined) currentElo[p.id] = p.current_elo;
-  });
-
-  const startPoint: Record<string, number | string> = { label: "Start" };
-  players.forEach((p) => {
-    startPoint[p.name] = normalize(p.id, currentElo[p.id] ?? p.current_elo);
-  });
-  const data: Record<string, number | string>[] = [startPoint];
-
-  // Group matches by date, preserving chronological order
-  const dateOrder: string[] = [];
-  const byDate: Record<string, EloHistory[]> = {};
-  for (const h of sorted) {
-    const date = new Date(h.created_at).toLocaleDateString(locale, {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
-    if (!byDate[date]) {
-      byDate[date] = [];
-      dateOrder.push(date);
-    }
-    byDate[date].push(h);
-  }
-
-  dateOrder.forEach((date) => {
-    for (const h of byDate[date]) currentElo[h.player_id] = h.elo_after;
-    const point: Record<string, number | string> = { label: date };
-    players.forEach((p) => {
-      point[p.name] = normalize(p.id, currentElo[p.id] ?? p.current_elo);
-    });
-    data.push(point);
-  });
-  return data;
-}
+const NO_SNAPSHOTS: Snapshot[] = [];
 
 export function Leaderboard({
   players,
@@ -346,14 +127,18 @@ export function Leaderboard({
   const isSeasonView = selectedSeason != null;
 
   // Build a map of season ELO per player for quick lookup
-  const seasonStatsMap = new Map(
-    (playerSeasonStats ?? []).map((s) => [s.player_id, s]),
-  );
+  // What's derived from the data is cached (useMemo): hovering a graph
+  // re-renders the Leaderboard, and rebuilding the graphs every time made each
+  // hover take up to a second.
 
   // In season view: override current_elo with the season ELO and wins/losses with season values
-  const effectivePlayers = players.map((p) => {
-    if (isSeasonView && seasonStatsMap.has(p.id)) {
-      const s = seasonStatsMap.get(p.id)!;
+  const effectivePlayers = useMemo(() => {
+    const seasonStatsMap = new Map(
+      (playerSeasonStats ?? []).map((s) => [s.player_id, s]),
+    );
+    return players.map((p) => {
+      const s = isSeasonView ? seasonStatsMap.get(p.id) : undefined;
+      if (!s) return p;
       return {
         ...p,
         current_elo: s.current_season_elo,
@@ -361,19 +146,24 @@ export function Leaderboard({
         losses: s.losses,
         matches_played: s.wins + s.losses,
       };
-    }
-    return p;
-  });
+    });
+  }, [players, playerSeasonStats, isSeasonView]);
 
   // In season view: filter history to the selected season only
-  const effectiveHistory =
-    isSeasonView && selectedSeason
-      ? history.filter(
-          (h) => (h as { season_id?: string }).season_id === selectedSeason.id,
-        )
-      : history;
-  const { win: playerStreaks, lose: playerLoseStreaks } =
-    computePlayerStreaks(effectiveHistory);
+  const effectiveHistory = useMemo(
+    () =>
+      isSeasonView && selectedSeason
+        ? history.filter(
+            (h) =>
+              (h as { season_id?: string }).season_id === selectedSeason.id,
+          )
+        : history,
+    [history, isSeasonView, selectedSeason],
+  );
+  const { win: playerStreaks, lose: playerLoseStreaks } = useMemo(
+    () => computePlayerStreaks(effectiveHistory),
+    [effectiveHistory],
+  );
 
   const [sortBy, setSortBy] = useState<"elo" | "name" | "winrate">("elo");
   const [sortAsc, setSortAsc] = useState(false);
@@ -382,6 +172,9 @@ export function Leaderboard({
   // per season. A click pins the choice for the rest of the session.
   const [rosterChoice, setRosterChoice] = useState<RosterFilter | null>(null);
   const [eloXAxis, setEloXAxis] = useState<"date" | "game">("date");
+  // The graphs leave deleted players out unless asked; shown, their lines end
+  // at their deletion date.
+  const [hideDeleted, setHideDeleted] = useState(true);
   const [hovered, setHovered] = useState<string | null>(null);
   const [tooltip, setTooltip] = useState<{
     x: number;
@@ -408,17 +201,20 @@ export function Leaderboard({
   // in a later season - otherwise they'd chart with their all-time ELO across a
   // season they never played - while still showing the full roster of a freshly
   // created season that has no matches yet (so the "All" filter lists everyone).
-  const seasonRosterIds = new Set<string>([
-    ...(playerSeasonStats ?? []).map((s) => s.player_id),
-    ...effectiveHistory.map((h) => h.player_id),
-  ]);
-  const scopedPlayers = isSeasonView
-    ? effectivePlayers.filter((p) => seasonRosterIds.has(p.id))
-    : effectivePlayers;
+  const scopedPlayers = useMemo(() => {
+    if (!isSeasonView) return effectivePlayers;
+    const seasonRosterIds = new Set<string>([
+      ...(playerSeasonStats ?? []).map((s) => s.player_id),
+      ...effectiveHistory.map((h) => h.player_id),
+    ]);
+    return effectivePlayers.filter((p) => seasonRosterIds.has(p.id));
+  }, [isSeasonView, effectivePlayers, playerSeasonStats, effectiveHistory]);
+  // All-time lists who plays now; a season keeps everyone who was in it.
+  const boardPlayers = isSeasonView ? scopedPlayers : activePlayers(scopedPlayers);
 
-  // scopedPlayers already carries the season's own matches_played (see
+  // boardPlayers already carries the season's own matches_played (see
   // effectivePlayers), so "3 games" means 3 games *this season*.
-  const filterCounts = rosterCounts(scopedPlayers);
+  const filterCounts = rosterCounts(boardPlayers);
   const offeredFilters = rosterFiltersFor(isSeasonView);
   const rosterFilter = resolveRosterFilter(
     rosterChoice,
@@ -429,7 +225,7 @@ export function Leaderboard({
   // who'd survive Ranked while a wider view mixes them with everyone else.
   const showRankedBadge = isSeasonView && rosterFilter !== "ranked";
   const rankedLabel = t("leaderboard.rankedBadge", { min: RANKED_MIN_GAMES });
-  const visiblePlayers = filterRoster(scopedPlayers, rosterFilter);
+  const visiblePlayers = filterRoster(boardPlayers, rosterFilter);
   // Badges get their own narrow columns before the name rather than riding
   // after it, so they line up down the table whatever the name lengths. A
   // column only appears when some visible row has something to put in it.
@@ -441,15 +237,23 @@ export function Leaderboard({
 
   const anyAtStartingElo = visiblePlayers.some((p) => p.current_elo === 1500);
 
-  const winrateOf = (p: Player) => {
-    const t = p.wins + p.losses;
-    return t > 0 ? p.wins / t : 0;
-  };
-
-  // sortedPlayers is always ELO desc (winrate tiebreaker) - used for charts and color assignment
-  const sortedPlayers = [...visiblePlayers].sort(
-    (a, b) => b.current_elo - a.current_elo || winrateOf(b) - winrateOf(a),
-  );
+  // Always ELO desc (winrate tiebreaker), whatever the table is sorted by:
+  // sortedPlayers gives the ranks, chartPlayers the graphs' legend and colors.
+  // The graphs look back, so all-time they can draw deleted players too, up to
+  // their deletion date - the switch decides.
+  const sortedPlayers = [...visiblePlayers].sort(byElo);
+  const { chartPlayers, anyDeleted, colorIndex } = useMemo(() => {
+    const candidates = filterRoster(scopedPlayers, rosterFilter).sort(byElo);
+    return {
+      chartPlayers: candidates.filter((p) => !hideDeleted || !isDeleted(p)),
+      anyDeleted: candidates.some(isDeleted),
+      // Colours are spread over everyone the switch could show, so showing or
+      // hiding the deleted players only adds or removes their lines.
+      colorIndex: new Map(candidates.map((p, i) => [p.id, i])),
+    };
+  }, [scopedPlayers, rosterFilter, hideDeleted]);
+  const colorOf = (id: string) =>
+    playerColor(colorIndex.get(id) ?? 0, colorIndex.size);
 
   // effectivePlayers/visiblePlayers carry season-overridden ELO/wins/losses for
   // in-table display. Consumers (PlayerDetail) expect the canonical all-time
@@ -476,21 +280,56 @@ export function Leaderboard({
     else diff = winrateOf(b) - winrateOf(a);
     return sortAsc ? -diff : diff;
   });
-  const snapshots = buildSnapshots(
-    visiblePlayers,
-    effectiveHistory,
-    isSeasonView,
+  const snapshots = useMemo(
+    () => buildSnapshots(chartPlayers, effectiveHistory, isSeasonView),
+    [chartPlayers, effectiveHistory, isSeasonView],
   );
-  const eloData = buildEloProgressionData(
-    visiblePlayers,
-    effectiveHistory,
-    isSeasonView,
+  // Each player's own points, so drawing a line doesn't search them all.
+  const { snapsByPlayer, matchIndices, maxRank } = useMemo(() => {
+    const byPlayer = new Map<string, Snapshot[]>();
+    const indices = new Set<number>();
+    let max = 0;
+    for (const s of snapshots) {
+      let own = byPlayer.get(s.player_id);
+      if (!own) byPlayer.set(s.player_id, (own = []));
+      own.push(s);
+      indices.add(s.match_index);
+      max = Math.max(max, s.rank);
+    }
+    return {
+      snapsByPlayer: byPlayer,
+      matchIndices: [...indices].sort((a, b) => a - b),
+      maxRank: max,
+    };
+  }, [snapshots]);
+  const snapsOf = (id: string) => snapsByPlayer.get(id) ?? NO_SNAPSHOTS;
+  const eloData = useMemo(
+    () => buildEloProgressionData(chartPlayers, effectiveHistory, isSeasonView),
+    [chartPlayers, effectiveHistory, isSeasonView],
   );
-  const eloDateData = buildEloProgressionDataByDate(
-    visiblePlayers,
-    effectiveHistory,
-    isSeasonView,
-    DATE_LOCALE,
+  const eloDateData = useMemo(
+    () =>
+      buildEloProgressionDataByDate(
+        chartPlayers,
+        effectiveHistory,
+        isSeasonView,
+        DATE_LOCALE,
+        // Where the graph ends: when the season did, or now.
+        selectedSeason?.ended_at ?? new Date().toISOString(),
+      ),
+    [chartPlayers, effectiveHistory, isSeasonView, selectedSeason],
+  );
+  const eloChartData = eloXAxis === "date" ? eloDateData : eloData;
+
+  const deletedSwitch = anyDeleted && (
+    <label className="chart-option">
+      <input
+        type="checkbox"
+        checked={hideDeleted}
+        onChange={(e) => setHideDeleted(e.target.checked)}
+      />
+      {t("leaderboard.hideDeleted")}
+    </label>
   );
 
   // Season background ranges for the all-time ELO chart
@@ -565,13 +404,7 @@ export function Leaderboard({
     if (cur) ranges.push(cur);
     return ranges;
   }, [history, seasons, isSeasonView]);
-  const matchIndices = [...new Set(snapshots.map((s) => s.match_index))].sort(
-    (a, b) => a - b,
-  );
-  const nPlayers =
-    snapshots.length > 0
-      ? Math.max(...snapshots.map((s) => s.rank))
-      : visiblePlayers.length;
+  const nPlayers = snapshots.length > 0 ? maxRank : visiblePlayers.length;
 
   // Responsive padding: smaller right pad on mobile (no name labels, just dots)
   const isMobile = svgWidth > 0 && svgWidth < 480;
@@ -590,7 +423,7 @@ export function Leaderboard({
   const innerH = chartH - PAD.top - PAD.bottom;
 
   const matchFirst = matchIndices[0] ?? 0;
-  const matchLast = matchIndices.at(-1) ?? 1;
+  const matchLast = matchIndices[matchIndices.length - 1] ?? 1;
   const padLeft = PAD.left;
   const padTop = PAD.top;
 
@@ -852,30 +685,31 @@ export function Leaderboard({
       {/* ── BUMP CHART VIEW ── */}
       {view === "bump" && (
         <div className="bump-chart-wrap">
+          {deletedSwitch && <div className="chart-options">{deletedSwitch}</div>}
           {/* Legend - wraps naturally on small screens */}
           <div className="bump-legend">
-            {sortedPlayers.map((p, i) => (
-              <button
-                key={p.id}
-                className="bump-legend-btn"
-                style={{
-                  opacity: hovered && hovered !== p.id ? 0.28 : 1,
-                  borderColor:
-                    hovered === p.id
-                      ? playerColor(i, sortedPlayers.length)
-                      : undefined,
-                }}
-                onMouseEnter={() => setHovered(p.id)}
-                onMouseLeave={() => setHovered(null)}
-                onClick={() => handlePlayerClick?.(p)}
-              >
-                <span
-                  className="bump-legend-dot"
-                  style={{ background: playerColor(i, sortedPlayers.length) }}
-                />
-                {p.name}
-              </button>
-            ))}
+            {/* Only who has a line: one starts at the player's first match. */}
+            {chartPlayers.map((p) =>
+              !snapsByPlayer.has(p.id) ? null : (
+                <button
+                  key={p.id}
+                  className="bump-legend-btn"
+                  style={{
+                    opacity: hovered && hovered !== p.id ? 0.28 : 1,
+                    borderColor: hovered === p.id ? colorOf(p.id) : undefined,
+                  }}
+                  onMouseEnter={() => setHovered(p.id)}
+                  onMouseLeave={() => setHovered(null)}
+                  onClick={() => handlePlayerClick?.(p)}
+                >
+                  <span
+                    className="bump-legend-dot"
+                    style={{ background: colorOf(p.id) }}
+                  />
+                  {p.name}
+                </button>
+              ),
+            )}
           </div>
 
           {/* SVG container - fills full card width */}
@@ -939,17 +773,11 @@ export function Leaderboard({
                   ))}
 
                 {/* Paths */}
-                {sortedPlayers.map((player, i) => {
-                  const color = playerColor(i, sortedPlayers.length);
+                {chartPlayers.map((player) => {
+                  const color = colorOf(player.id);
                   const dimmed = hovered && hovered !== player.id;
                   const active = hovered === player.id;
-                  const d = buildPath(
-                    player.id,
-                    matchIndices,
-                    snapshots,
-                    xScale,
-                    yScale,
-                  );
+                  const d = buildPath(snapsOf(player.id), xScale, yScale);
                   if (!d) return null;
                   return (
                     <path
@@ -970,19 +798,15 @@ export function Leaderboard({
                 })}
 
                 {/* Dots - smaller on mobile */}
-                {sortedPlayers.map((player, i) => {
-                  const color = playerColor(i, sortedPlayers.length);
+                {chartPlayers.map((player) => {
+                  const color = colorOf(player.id);
                   const dimmed = hovered && hovered !== player.id;
                   const active = hovered === player.id;
-                  return matchIndices.map((m) => {
-                    const snap = snapshots.find(
-                      (s) => s.player_id === player.id && s.match_index === m,
-                    );
-                    if (!snap) return null;
+                  return snapsOf(player.id).map((snap) => {
                     const baseR = isMobile ? 2.5 : 3.5;
                     return (
                       <circle
-                        key={`${player.id}-${m}`}
+                        key={`${player.id}-${snap.match_index}`}
                         cx={xScale(snap.match_index)}
                         cy={yScale(snap.rank)}
                         r={active ? baseR + 2 : baseR}
@@ -1010,21 +834,18 @@ export function Leaderboard({
                   });
                 })}
 
-                {/* Right-side name labels - hidden on mobile (legend covers it) */}
+                {/* Name label at the end of each line - hidden on mobile (legend covers it) */}
                 {!isMobile &&
-                  sortedPlayers.map((player, i) => {
-                    const last = matchIndices.at(-1);
-                    const snap = snapshots.find(
-                      (s) =>
-                        s.player_id === player.id && s.match_index === last,
-                    );
+                  chartPlayers.map((player) => {
+                    const own = snapsOf(player.id);
+                    const snap = own[own.length - 1];
                     if (!snap) return null;
-                    const color = playerColor(i, sortedPlayers.length);
+                    const color = colorOf(player.id);
                     const dimmed = hovered && hovered !== player.id;
                     return (
                       <text
                         key={player.id}
-                        x={svgWidth - PAD.right + 8}
+                        x={xScale(snap.match_index) + 8}
                         y={yScale(snap.rank)}
                         fill={color}
                         fontSize={12}
@@ -1045,10 +866,7 @@ export function Leaderboard({
                 {/* Tooltip - flips left if near right edge, up if near bottom */}
                 {tooltip &&
                   (() => {
-                    const pi = sortedPlayers.findIndex(
-                      (p) => p.id === tooltip.player.id,
-                    );
-                    const color = playerColor(pi, sortedPlayers.length);
+                    const color = colorOf(tooltip.player.id);
                     const tipW = 148,
                       tipH = 50;
                     const tx =
@@ -1113,46 +931,49 @@ export function Leaderboard({
       {/* ── ELO PROGRESSION CHART VIEW ── */}
       {view === "elo" && (
         <div className="bump-chart-wrap">
-          <div
-            className="lb-toggle"
-            style={{ width: "fit-content", marginBottom: "12px" }}
-          >
-            <button
-              className={`lb-toggle-btn${eloXAxis === "date" ? " active" : ""}`}
-              onClick={() => setEloXAxis("date")}
-            >
-              {t("leaderboard.perDate")}
-            </button>
-            <button
-              className={`lb-toggle-btn${eloXAxis === "game" ? " active" : ""}`}
-              onClick={() => setEloXAxis("game")}
-            >
-              {t("leaderboard.perGame")}
-            </button>
+          <div className="chart-options">
+            <div className="lb-toggle">
+              <button
+                className={`lb-toggle-btn${eloXAxis === "date" ? " active" : ""}`}
+                onClick={() => setEloXAxis("date")}
+              >
+                {t("leaderboard.perDate")}
+              </button>
+              <button
+                className={`lb-toggle-btn${eloXAxis === "game" ? " active" : ""}`}
+                onClick={() => setEloXAxis("game")}
+              >
+                {t("leaderboard.perGame")}
+              </button>
+            </div>
+            {deletedSwitch}
           </div>
           <div className="bump-legend">
-            {sortedPlayers.map((p, i) => (
-              <button
-                key={p.id}
-                className="bump-legend-btn"
-                style={{
-                  opacity: hovered && hovered !== p.id ? 0.28 : 1,
-                  borderColor:
-                    hovered === p.id
-                      ? playerColor(i, sortedPlayers.length)
-                      : undefined,
-                }}
-                onMouseEnter={() => setHovered(p.id)}
-                onMouseLeave={() => setHovered(null)}
-                onClick={() => handlePlayerClick?.(p)}
-              >
-                <span
-                  className="bump-legend-dot"
-                  style={{ background: playerColor(i, sortedPlayers.length) }}
-                />
-                {p.name}
-              </button>
-            ))}
+            {/* Only who has a line: one starts at the player's first match. */}
+            {chartPlayers.map((p) =>
+              lastPointIndex(eloChartData, p.name) < 0 ? null : (
+                <button
+                  key={p.id}
+                  className="bump-legend-btn"
+                  style={{
+                    opacity: hovered && hovered !== p.id ? 0.28 : 1,
+                    borderColor:
+                      hovered === p.id
+                        ? colorOf(p.id)
+                        : undefined,
+                  }}
+                  onMouseEnter={() => setHovered(p.id)}
+                  onMouseLeave={() => setHovered(null)}
+                  onClick={() => handlePlayerClick?.(p)}
+                >
+                  <span
+                    className="bump-legend-dot"
+                    style={{ background: colorOf(p.id) }}
+                  />
+                  {p.name}
+                </button>
+              ),
+            )}
           </div>
 
           <div
@@ -1163,7 +984,7 @@ export function Leaderboard({
           >
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
-                data={eloXAxis === "date" ? eloDateData : eloData}
+                data={eloChartData}
                 margin={{ top: 12, right: 110, bottom: 8, left: 8 }}
               >
                 <CartesianGrid
@@ -1181,7 +1002,7 @@ export function Leaderboard({
                   width={48}
                 />
                 <Tooltip
-                  contentStyle={{ fontSize: 12 }}
+                  {...chartTooltipStyle}
                   itemSorter={(item) => -(item.value as number)}
                 />
                 {(eloXAxis === "date"
@@ -1222,8 +1043,8 @@ export function Leaderboard({
                     fill: "#aaa",
                   }}
                 />
-                {sortedPlayers.map((p, i) => {
-                  const color = playerColor(i, sortedPlayers.length);
+                {chartPlayers.map((p) => {
+                  const color = colorOf(p.id);
                   const dimmed = !!(hovered && hovered !== p.id);
                   return (
                     <Line
@@ -1237,11 +1058,7 @@ export function Leaderboard({
                       activeDot={{ r: 4 }}
                       label={
                         <EloLineLabel
-                          dataLength={
-                            eloXAxis === "date"
-                              ? eloDateData.length
-                              : eloData.length
-                          }
+                          lastIndex={lastPointIndex(eloChartData, p.name)}
                           playerName={p.name}
                           color={color}
                           dimmed={dimmed}
@@ -1279,7 +1096,7 @@ interface EloLineLabelProps {
   x?: number;
   y?: number;
   index?: number;
-  dataLength: number;
+  lastIndex: number;
   playerName: string;
   color: string;
   dimmed: boolean;
@@ -1289,12 +1106,12 @@ function EloLineLabel({
   x = 0,
   y = 0,
   index = 0,
-  dataLength,
+  lastIndex,
   playerName,
   color,
   dimmed,
 }: EloLineLabelProps) {
-  if (index !== dataLength - 1) return null;
+  if (index !== lastIndex) return null;
   return (
     <text
       x={x + 8}

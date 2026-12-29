@@ -27,12 +27,13 @@ const ANNA: Player = {
   losses: 0,
   created_at: "2026-01-01T00:00:00Z",
   is_linked: false,
+  deleted_at: null,
 };
 
-const show = () =>
+const show = (player = ANNA) =>
   render(
     <PlayerDetail
-      player={ANNA}
+      player={player}
       players={[ANNA]}
       matches={[]}
       allAchievementRows={[]}
@@ -92,5 +93,17 @@ describe("PlayerDetail - a refused rename", () => {
     await userEvent.click(screen.getByRole("heading", { name: "Anna" }));
     await userEvent.type(screen.getByDisplayValue("Anna"), "!{Enter}");
     await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.stringMatching(/unknown/i)));
+  });
+});
+
+describe("PlayerDetail - a deleted player", () => {
+  it("carries a Deleted badge that says since when", () => {
+    show({ ...ANNA, deleted_at: new Date(2026, 11, 2, 23, 59).toISOString() });
+    expect(screen.getByText("Deleted")).toHaveAttribute("title", "Deleted on 02.12.2026");
+  });
+
+  it("and nobody else does", () => {
+    show();
+    expect(screen.queryByText("Deleted")).not.toBeInTheDocument();
   });
 });

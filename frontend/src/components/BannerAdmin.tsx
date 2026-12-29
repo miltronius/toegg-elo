@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AdminCard } from "./AdminCard";
+import { DateField } from "./DateField";
 import type { TFunction } from "i18next";
 import {
   announceRelease,
@@ -20,18 +22,15 @@ import {
   SEASON_BANNER_DAYS,
   addDuration,
   bannerStatus,
-  maskSwissDateTime,
-  parseSwissDateTime,
   isGeneratedBanner,
   isReleaseAnnounced,
   moveItem,
   orderBanners,
-  toSwissDateTime,
-  SWISS_DATETIME_FORMAT,
   type BannerAudience,
   type BannerDuration,
   type BannerStatus,
 } from "../lib/banners";
+import { SWISS_DATETIME_FORMAT, parseSwissDateTime, toSwissDateTime } from "../lib/swissDate";
 import { bannerDisplayText, storedMessage, type BannerContext } from "../lib/bannerText";
 import { DATE_LOCALE } from "../lib/i18n";
 
@@ -316,9 +315,8 @@ export function BannerAdmin({
   };
 
   return (
-    <div className="card mt-6">
-      <h2>{t("bannerAdmin.title")}</h2>
-      <p className="text-text-light text-[0.85rem] mt-1 mb-4">
+    <AdminCard id="banners" title={t("bannerAdmin.title")}>
+      <p className="text-text-light text-[0.85rem] mb-4">
         {t("bannerAdmin.hint", { days: SEASON_BANNER_DAYS })}
       </p>
 
@@ -418,14 +416,11 @@ export function BannerAdmin({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="form-group">
           <label htmlFor="banner-from">{t("bannerAdmin.from")}</label>
-          <input
+          <DateField
             id="banner-from"
-            type="text"
-            inputMode="numeric"
-            maxLength={16}
-            placeholder={SWISS_DATETIME_FORMAT}
+            withTime
             value={form.from}
-            onChange={(e) => set("from", maskSwissDateTime(e.target.value))}
+            onChange={(text) => set("from", text)}
             disabled={saving}
           />
           <span className="block text-[0.78rem] text-text-light mt-1">
@@ -434,14 +429,12 @@ export function BannerAdmin({
         </div>
         <div className="form-group">
           <label htmlFor="banner-until">{t("bannerAdmin.until")}</label>
-          <input
+          <DateField
             id="banner-until"
-            type="text"
-            inputMode="numeric"
-            maxLength={16}
-            placeholder={SWISS_DATETIME_FORMAT}
+            withTime
+            defaultTime="23:59"
             value={form.until}
-            onChange={(e) => set("until", maskSwissDateTime(e.target.value))}
+            onChange={(text) => set("until", text)}
             disabled={saving}
           />
           {/* Run lengths measured from the start, so picking one answers "how
@@ -643,6 +636,6 @@ export function BannerAdmin({
           </>
         )}
       </div>
-    </div>
+    </AdminCard>
   );
 }

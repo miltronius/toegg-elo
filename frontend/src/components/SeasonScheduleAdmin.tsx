@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Season, SeasonVotingSchedule } from "../lib/supabase";
-import { SWISS_DATETIME_FORMAT, maskSwissDateTime, toSwissDateTime } from "../lib/banners";
+import { SWISS_DATETIME_FORMAT, toSwissDateTime } from "../lib/swissDate";
 import { DATE_LOCALE } from "../lib/i18n";
 import {
   AWARD_VOTING_LEAD_DAYS,
@@ -12,6 +12,7 @@ import {
   parseSeasonDate,
   votingStatusLabel,
 } from "../lib/seasonAwards";
+import { DateField } from "./DateField";
 
 interface SeasonScheduleAdminProps {
   season: Season;
@@ -164,13 +165,13 @@ export function SeasonScheduleAdmin({
           <legend>{t("seasonDialog.seasonGroup")}</legend>
           <div className="form-group">
             <label htmlFor={fieldId("planned-end")}>{t("seasonDialog.plannedSeasonEnd")}</label>
-            <input
+            <DateField
               id={fieldId("planned-end")}
-              type="text"
-              inputMode="numeric"
+              withTime
+              defaultTime="23:59"
+              min={new Date(startedAt)}
               value={planned}
-              placeholder={SWISS_DATETIME_FORMAT}
-              onChange={(e) => setPlanned(maskSwissDateTime(e.target.value))}
+              onChange={setPlanned}
               disabled={busy}
             />
             <span className="block text-[0.78rem] text-text-light mt-1">
@@ -189,13 +190,13 @@ export function SeasonScheduleAdmin({
         ) : (
           <div className="form-group">
             <label htmlFor={fieldId("voting-closes")}>{t("seasonDialog.votingCloses")}</label>
-            <input
+            <DateField
               id={fieldId("voting-closes")}
-              type="text"
-              inputMode="numeric"
+              withTime
+              defaultTime="23:59"
+              min={new Date(startedAt)}
               value={closes}
-              placeholder={SWISS_DATETIME_FORMAT}
-              onChange={(e) => setCloses(maskSwissDateTime(e.target.value))}
+              onChange={setCloses}
               disabled={busy}
             />
             <span className="block text-[0.78rem] text-text-light mt-1">

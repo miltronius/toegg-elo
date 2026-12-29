@@ -12,11 +12,8 @@ import {
   moveItem,
   orderBanners,
   forAudience,
-  maskSwissDateTime,
-  parseSwissDateTime,
   isGeneratedBanner,
   marqueeSeconds,
-  toSwissDateTime,
   visibleBanners,
   type Banner,
 } from "./banners";
@@ -229,120 +226,6 @@ describe("isGeneratedBanner", () => {
     expect(isGeneratedBanner(banner({ award_season_id: "s4", message: null }))).toBe(true);
     expect(isGeneratedBanner(banner())).toBe(false);
     expect(isGeneratedBanner(banner({ message: null }))).toBe(false);
-  });
-});
-
-describe("maskSwissDateTime", () => {
-  it("inserts the separators as digits arrive", () => {
-    expect(maskSwissDateTime("0")).toBe("0");
-    expect(maskSwissDateTime("03")).toBe("03");
-    expect(maskSwissDateTime("038")).toBe("03.8");
-    expect(maskSwissDateTime("0308")).toBe("03.08");
-    expect(maskSwissDateTime("03082")).toBe("03.08.2");
-    expect(maskSwissDateTime("03082026")).toBe("03.08.2026");
-    expect(maskSwissDateTime("0308202618")).toBe("03.08.2026 18");
-    expect(maskSwissDateTime("030820261830")).toBe("03.08.2026 18:30");
-  });
-
-  it("does not re-add a separator the user just deleted", () => {
-    // Backspacing "03.08." must land on "03.08", not spring back to "03.08.".
-    expect(maskSwissDateTime("03.08")).toBe("03.08");
-    expect(maskSwissDateTime("03.08.2026 ")).toBe("03.08.2026");
-  });
-
-  it("is idempotent, so re-masking its own output changes nothing", () => {
-    const once = maskSwissDateTime("030820261830");
-    expect(maskSwissDateTime(once)).toBe(once);
-  });
-
-  it("normalises a paste in any punctuation", () => {
-    expect(maskSwissDateTime("03/08/2026 18:30")).toBe("03.08.2026 18:30");
-    expect(maskSwissDateTime("2026-08-03")).toBe("20.26.0803");
-  });
-
-  it("ignores letters and stray punctuation", () => {
-    expect(maskSwissDateTime("abc")).toBe("");
-    expect(maskSwissDateTime("..:. ")).toBe("");
-    expect(maskSwissDateTime("3a8b2026")).toBe("38.20.26");
-  });
-
-  it("stops at a full timestamp rather than overflowing", () => {
-    expect(maskSwissDateTime("0308202618304567")).toBe("03.08.2026 18:30");
-  });
-
-  it("produces text the parser accepts", () => {
-    const parsed = parseSwissDateTime(maskSwissDateTime("030820261830"));
-    expect(parsed.kind).toBe("ok");
-  });
-});
-
-describe("Swiss date/time fields", () => {
-  it("renders an instant in dd.mm.yyyy hh:mm", () => {
-    expect(toSwissDateTime(iso(0))).toMatch(/^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/);
-  });
-
-  it("round-trips to the same minute", () => {
-    const back = parseSwissDateTime(toSwissDateTime(new Date(NOW).toISOString()));
-    expect(back.kind).toBe("ok");
-    if (back.kind !== "ok") return;
-    // The field carries minute precision, so compare at that granularity.
-    expect(Math.floor(Date.parse(back.iso) / 60_000)).toBe(Math.floor(NOW / 60_000));
-  });
-
-  it("reads day-first, not month-first", () => {
-    // The whole point: 03.08 is 3 August, never 8 March.
-    const parsed = parseSwissDateTime("03.08.2026 09:30");
-    expect(parsed.kind).toBe("ok");
-    if (parsed.kind !== "ok") return;
-    const d = new Date(parsed.iso);
-    expect(d.getDate()).toBe(3);
-    expect(d.getMonth()).toBe(7);
-  });
-
-  it("treats the typed time as local wall-clock", () => {
-    const parsed = parseSwissDateTime("03.08.2026 18:00");
-    expect(parsed.kind).toBe("ok");
-    if (parsed.kind !== "ok") return;
-    expect(new Date(parsed.iso).getHours()).toBe(18);
-  });
-
-  it("defaults a bare date to midnight", () => {
-    const parsed = parseSwissDateTime("03.08.2026");
-    expect(parsed.kind).toBe("ok");
-    if (parsed.kind !== "ok") return;
-    const d = new Date(parsed.iso);
-    expect(d.getHours()).toBe(0);
-    expect(d.getMinutes()).toBe(0);
-  });
-
-  it("accepts single-digit parts and the app's own comma formatting", () => {
-    expect(parseSwissDateTime("3.8.2026 9:05").kind).toBe("ok");
-    expect(parseSwissDateTime("03.08.2026, 09:05").kind).toBe("ok");
-  });
-
-  it("reports a blank field as no bound rather than an error", () => {
-    expect(parseSwissDateTime("").kind).toBe("empty");
-    expect(parseSwissDateTime("   ").kind).toBe("empty");
-    expect(toSwissDateTime(null)).toBe("");
-  });
-
-  it("rejects a date that does not exist instead of rolling it over", () => {
-    // JS would happily turn 31.02 into 3 March; that must not save silently.
-    expect(parseSwissDateTime("31.02.2026 10:00").kind).toBe("invalid");
-    expect(parseSwissDateTime("32.01.2026").kind).toBe("invalid");
-    expect(parseSwissDateTime("01.13.2026").kind).toBe("invalid");
-  });
-
-  it("rejects an impossible time", () => {
-    expect(parseSwissDateTime("01.02.2026 24:00").kind).toBe("invalid");
-    expect(parseSwissDateTime("01.02.2026 10:60").kind).toBe("invalid");
-  });
-
-  it("rejects other formats outright rather than guessing", () => {
-    expect(parseSwissDateTime("2026-08-03T10:00").kind).toBe("invalid");
-    expect(parseSwissDateTime("08/03/2026").kind).toBe("invalid");
-    expect(parseSwissDateTime("nonsense").kind).toBe("invalid");
-    expect(toSwissDateTime("nonsense")).toBe("");
   });
 });
 

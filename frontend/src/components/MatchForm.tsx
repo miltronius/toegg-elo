@@ -10,6 +10,7 @@ import {
   MatchGame,
 } from "../lib/supabase";
 import { PlayerAutocomplete } from "./PlayerAutocomplete";
+import { activePlayers } from "../lib/deletedPlayers";
 import { sortPlayersByName } from "../lib/playerSearch";
 import {
   predictMatch,
@@ -315,7 +316,7 @@ export function MatchForm({
   // Alphabetical rather than by Elo: the picker is for finding a name you
   // already have in mind, and a list that reshuffles as ratings change has no
   // stable place to look.
-  const sortedPlayers = useMemo(() => sortPlayersByName(players), [players]);
+  const sortedPlayers = useMemo(() => sortPlayersByName(activePlayers(players)), [players]);
 
   const [teamA1, setTeamA1] = useState("");
   const [teamA2, setTeamA2] = useState("");

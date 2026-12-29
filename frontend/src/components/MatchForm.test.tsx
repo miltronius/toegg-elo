@@ -22,6 +22,7 @@ const player = (id: string, name: string, elo = 1500): Player => ({
   created_at: "2026-01-01T00:00:00Z",
   anonymous_name: null,
   is_linked: false,
+  deleted_at: null,
 });
 
 const PLAYERS = [
@@ -70,6 +71,16 @@ const submitButton = () =>
   screen.getByRole("button", { name: "Record Match", hidden: false });
 
 beforeEach(() => recordMatch.mockClear());
+
+describe("MatchForm player pickers", () => {
+  it("leave deleted players out", async () => {
+    const gone = { ...player("p5", "Eli"), deleted_at: "2026-12-10T12:00:00Z" };
+    const { user } = setup([...PLAYERS, gone]);
+    await user.click(screen.getAllByRole("combobox")[0]);
+    expect(await screen.findByRole("option", { name: /Ann/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Eli/ })).not.toBeInTheDocument();
+  });
+});
 
 describe("MatchForm series entry", () => {
   it("opens on three game rows", () => {

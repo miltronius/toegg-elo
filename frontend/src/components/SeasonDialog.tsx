@@ -10,7 +10,8 @@ import {
 import type { PlayerAchievementRow } from "../lib/achievements";
 import { DATE_LOCALE } from "../lib/i18n";
 import { DEFAULT_PARTNER_WEIGHT } from "../lib/elo";
-import { SWISS_DATETIME_FORMAT, maskSwissDateTime } from "../lib/banners";
+import { SWISS_DATETIME_FORMAT } from "../lib/swissDate";
+import { DateField } from "./DateField";
 import {
   AWARD_VOTING_LEAD_DAYS,
   AWARD_VOTING_TAIL_DAYS,
@@ -337,13 +338,13 @@ export function SeasonDialog({
                   <label htmlFor="season-planned-end-new">
                     {t("seasonDialog.plannedEndOptional")}
                   </label>
-                  <input
+                  <DateField
                     id="season-planned-end-new"
-                    type="text"
-                    inputMode="numeric"
+                    withTime
+                    defaultTime="23:59"
+                    min={new Date()}
                     value={newPlannedEnd}
-                    placeholder={SWISS_DATETIME_FORMAT}
-                    onChange={(e) => setNewPlannedEnd(maskSwissDateTime(e.target.value))}
+                    onChange={setNewPlannedEnd}
                     disabled={loading}
                   />
                   <span className="block text-[0.78rem] text-text-light mt-1">

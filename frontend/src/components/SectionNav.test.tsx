@@ -51,6 +51,29 @@ describe("SectionNav", () => {
   });
 });
 
+describe("SectionNav with collapsible sections", () => {
+  it("opens a collapsed one before jumping to it", async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    render(
+      <>
+        <SectionNav entries={ENTRIES} label="On this page" />
+        <section id="sec-b" tabIndex={-1}>
+          <details>
+            <summary>B</summary>
+            <details>
+              <summary>inner</summary>
+            </details>
+          </details>
+        </section>
+      </>,
+    );
+    await userEvent.click(screen.getByRole("link", { name: /^Message Banner/ }));
+    const [card, inner] = document.querySelectorAll("details");
+    expect(card.open).toBe(true);
+    expect(inner.open).toBe(false);
+  });
+});
+
 describe("SectionNav with lazily rendered sections", () => {
   it("asks the page to render a missing section, then scrolls to it", async () => {
     const scroll = vi.fn();

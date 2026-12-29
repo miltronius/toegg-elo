@@ -11,7 +11,7 @@
  *
  * Pure helpers only - no DB calls, no React.
  */
-import { parseSwissDateTime, type ParsedMoment } from "./banners";
+import { parseSwissDateTime, type ParsedMoment } from "./swissDate";
 import type { Me } from "./playerLinking";
 import { comparePlayerNames, type NamedPlayer } from "./playerSearch";
 import { RANKED_MIN_GAMES } from "./rosterFilter";

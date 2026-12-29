@@ -13,6 +13,7 @@ import {
 import type { Season, Match, Player, EloHistory } from "../lib/supabase";
 import type { PlayerAchievementRow } from "../lib/achievements";
 import { computeSeasonStats } from "../lib/seasonStats";
+import { chartTooltipStyle } from "../lib/colors";
 import { DATE_LOCALE } from "../lib/i18n";
 import { ActivityHeatmap } from "./ActivityHeatmap";
 import { SeasonAwardResults } from "./SeasonAwardResults";
@@ -316,14 +317,7 @@ export function SeasonStats({
                 <YAxis allowDecimals={false} domain={[0, weekdayDomainTop]} />
                 <Tooltip
                   cursor={{ fill: "rgba(0,0,0,0.05)" }}
-                  contentStyle={{
-                    background: "var(--tooltip-bg)",
-                    border: "1px solid var(--bump-grid)",
-                    borderRadius: 8,
-                    color: "var(--color-text)",
-                    fontSize: "0.8rem",
-                  }}
-                  labelStyle={{ color: "var(--color-text)" }}
+                  {...chartTooltipStyle}
                   itemStyle={{ color: "var(--color-text)" }}
                   formatter={(v) => [
                     v as number,
