@@ -623,9 +623,10 @@
     "perDate": "Pro Datum",
     "perGame": "Pro Spiel",
     "hideDeleted": "Gelöschte Spieler ausblenden",
-    "hintTapLine": "Tippe auf eine Linie zum Hervorheben",
-    "hintBump": "Bewege über eine Linie oder einen Punkt · klicke auf einen Namen für Spielerdetails",
-    "hintElo": "Bewege über eine Linie zum Hervorheben · klicke auf einen Namen für Spielerdetails",
+    "chartPlayers": "Spieler",
+    "hintTapLine": "Tippe auf einen Spieler oder eine Linie zum Hervorheben",
+    "hintBump": "Bewege über eine Linie oder einen Punkt oder klicke in der Liste auf einen Spieler zum Hervorheben · klicke im Diagramm auf einen Namen für Spielerdetails",
+    "hintElo": "Bewege über eine Linie oder klicke in der Liste auf einen Spieler zum Hervorheben · klicke im Diagramm auf einen Namen für Spielerdetails",
     "tooltipStats": "ELO {{elo}} · Rang #{{rank}} · M{{match}}"
   },
   "seasonDialog": {

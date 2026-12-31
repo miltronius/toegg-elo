@@ -176,6 +176,8 @@ export function Leaderboard({
   // at their deletion date.
   const [hideDeleted, setHideDeleted] = useState(true);
   const [hovered, setHovered] = useState<string | null>(null);
+  // Clicked in the graphs' player list: highlighted until clicked again.
+  const [pinned, setPinned] = useState<string | null>(null);
   const [tooltip, setTooltip] = useState<{
     x: number;
     y: number;
@@ -302,6 +304,10 @@ export function Leaderboard({
       maxRank: max,
     };
   }, [snapshots]);
+  // A hover previews over the pinned player; a pin whose line is gone (another
+  // season, a hidden deleted player) highlights nobody.
+  const highlighted =
+    hovered ?? (pinned && snapsByPlayer.has(pinned) ? pinned : null);
   const snapsOf = (id: string) => snapsByPlayer.get(id) ?? NO_SNAPSHOTS;
   const eloData = useMemo(
     () => buildEloProgressionData(chartPlayers, effectiveHistory, isSeasonView),
@@ -686,239 +692,225 @@ export function Leaderboard({
       {view === "bump" && (
         <div className="bump-chart-wrap">
           {deletedSwitch && <div className="chart-options">{deletedSwitch}</div>}
-          {/* Legend - wraps naturally on small screens */}
-          <div className="bump-legend">
-            {/* Only who has a line: one starts at the player's first match. */}
-            {chartPlayers.map((p) =>
-              !snapsByPlayer.has(p.id) ? null : (
-                <button
-                  key={p.id}
-                  className="bump-legend-btn"
-                  style={{
-                    opacity: hovered && hovered !== p.id ? 0.28 : 1,
-                    borderColor: hovered === p.id ? colorOf(p.id) : undefined,
+          <div className="chart-with-players">
+            <ChartPlayerList
+              // Only who has a line: one starts at the player's first match.
+              players={chartPlayers.filter((p) => snapsByPlayer.has(p.id))}
+              colorOf={colorOf}
+              highlighted={highlighted}
+              pinned={pinned}
+              onHover={setHovered}
+              onPin={setPinned}
+            />
+
+            {/* SVG container - fills full card width */}
+            <div ref={svgContainerRef} className="bump-svg-container chart-area">
+              {svgWidth > 0 && (
+                <svg
+                  width={svgWidth}
+                  height={chartH}
+                  style={{ display: "block" }}
+                  onMouseLeave={() => {
+                    setHovered(null);
+                    setTooltip(null);
                   }}
-                  onMouseEnter={() => setHovered(p.id)}
-                  onMouseLeave={() => setHovered(null)}
-                  onClick={() => handlePlayerClick?.(p)}
                 >
-                  <span
-                    className="bump-legend-dot"
-                    style={{ background: colorOf(p.id) }}
-                  />
-                  {p.name}
-                </button>
-              ),
-            )}
-          </div>
-
-          {/* SVG container - fills full card width */}
-          <div ref={svgContainerRef} className="bump-svg-container">
-            {svgWidth > 0 && (
-              <svg
-                width={svgWidth}
-                height={chartH}
-                style={{ display: "block" }}
-                onMouseLeave={() => {
-                  setHovered(null);
-                  setTooltip(null);
-                }}
-              >
-                {/* Rank grid lines + left labels */}
-                {Array.from({ length: nPlayers }, (_, i) => (
-                  <g key={i}>
-                    <line
-                      x1={PAD.left}
-                      x2={svgWidth - PAD.right}
-                      y1={yScale(i + 1)}
-                      y2={yScale(i + 1)}
-                      stroke="var(--bump-grid)"
-                      strokeWidth={1}
-                    />
-                    <text
-                      x={PAD.left - 6}
-                      y={yScale(i + 1)}
-                      className="bump-axis-label"
-                      textAnchor="end"
-                      dominantBaseline="middle"
-                    >
-                      #{i + 1}
-                    </text>
-                  </g>
-                ))}
-
-                {/* X-axis match labels - fewer on mobile */}
-                {matchIndices
-                  .filter((_, i) => {
-                    const maxLabels = isMobile ? 5 : 10;
-                    return (
-                      i %
-                        Math.max(
-                          1,
-                          Math.ceil(matchIndices.length / maxLabels),
-                        ) ===
-                        0 || i === matchIndices.length - 1
-                    );
-                  })
-                  .map((m) => (
-                    <text
-                      key={m}
-                      x={xScale(m)}
-                      y={chartH - 8}
-                      className="bump-axis-label"
-                      textAnchor="middle"
-                    >
-                      M{m + 1}
-                    </text>
+                  {/* Rank grid lines + left labels */}
+                  {Array.from({ length: nPlayers }, (_, i) => (
+                    <g key={i}>
+                      <line
+                        x1={PAD.left}
+                        x2={svgWidth - PAD.right}
+                        y1={yScale(i + 1)}
+                        y2={yScale(i + 1)}
+                        stroke="var(--bump-grid)"
+                        strokeWidth={1}
+                      />
+                      <text
+                        x={PAD.left - 6}
+                        y={yScale(i + 1)}
+                        className="bump-axis-label"
+                        textAnchor="end"
+                        dominantBaseline="middle"
+                      >
+                        #{i + 1}
+                      </text>
+                    </g>
                   ))}
 
-                {/* Paths */}
-                {chartPlayers.map((player) => {
-                  const color = colorOf(player.id);
-                  const dimmed = hovered && hovered !== player.id;
-                  const active = hovered === player.id;
-                  const d = buildPath(snapsOf(player.id), xScale, yScale);
-                  if (!d) return null;
-                  return (
-                    <path
-                      key={player.id}
-                      d={d}
-                      fill="none"
-                      stroke={color}
-                      strokeWidth={active ? 3.5 : isMobile ? 1.5 : 2}
-                      strokeOpacity={dimmed ? 0.07 : active ? 1 : 0.5}
-                      strokeLinecap="round"
-                      style={{
-                        transition: "stroke-opacity 0.2s, stroke-width 0.15s",
-                        cursor: "pointer",
-                      }}
-                      onMouseEnter={() => setHovered(player.id)}
-                    />
-                  );
-                })}
-
-                {/* Dots - smaller on mobile */}
-                {chartPlayers.map((player) => {
-                  const color = colorOf(player.id);
-                  const dimmed = hovered && hovered !== player.id;
-                  const active = hovered === player.id;
-                  return snapsOf(player.id).map((snap) => {
-                    const baseR = isMobile ? 2.5 : 3.5;
-                    return (
-                      <circle
-                        key={`${player.id}-${snap.match_index}`}
-                        cx={xScale(snap.match_index)}
-                        cy={yScale(snap.rank)}
-                        r={active ? baseR + 2 : baseR}
-                        fill={color}
-                        fillOpacity={dimmed ? 0.06 : active ? 1 : 0.65}
-                        style={{
-                          cursor: "pointer",
-                          transition: "r 0.15s, fill-opacity 0.2s",
-                        }}
-                        onMouseEnter={() => {
-                          setHovered(player.id);
-                          setTooltip({
-                            x: xScale(snap.match_index),
-                            y: yScale(snap.rank),
-                            player,
-                            snap,
-                          });
-                        }}
-                        onMouseLeave={() => {
-                          setHovered(null);
-                          setTooltip(null);
-                        }}
-                      />
-                    );
-                  });
-                })}
-
-                {/* Name label at the end of each line - hidden on mobile (legend covers it) */}
-                {!isMobile &&
-                  chartPlayers.map((player) => {
-                    const own = snapsOf(player.id);
-                    const snap = own[own.length - 1];
-                    if (!snap) return null;
-                    const color = colorOf(player.id);
-                    const dimmed = hovered && hovered !== player.id;
-                    return (
+                  {/* X-axis match labels - fewer on mobile */}
+                  {matchIndices
+                    .filter((_, i) => {
+                      const maxLabels = isMobile ? 5 : 10;
+                      return (
+                        i %
+                          Math.max(
+                            1,
+                            Math.ceil(matchIndices.length / maxLabels),
+                          ) ===
+                          0 || i === matchIndices.length - 1
+                      );
+                    })
+                    .map((m) => (
                       <text
+                        key={m}
+                        x={xScale(m)}
+                        y={chartH - 8}
+                        className="bump-axis-label"
+                        textAnchor="middle"
+                      >
+                        M{m + 1}
+                      </text>
+                    ))}
+
+                  {/* Paths */}
+                  {chartPlayers.map((player) => {
+                    const color = colorOf(player.id);
+                    const dimmed = highlighted && highlighted !== player.id;
+                    const active = highlighted === player.id;
+                    const d = buildPath(snapsOf(player.id), xScale, yScale);
+                    if (!d) return null;
+                    return (
+                      <path
                         key={player.id}
-                        x={xScale(snap.match_index) + 8}
-                        y={yScale(snap.rank)}
-                        fill={color}
-                        fontSize={12}
-                        fontWeight={hovered === player.id ? 800 : 500}
-                        dominantBaseline="middle"
-                        fillOpacity={dimmed ? 0.18 : 1}
+                        d={d}
+                        fill="none"
+                        stroke={color}
+                        strokeWidth={active ? 3.5 : isMobile ? 1.5 : 2}
+                        strokeOpacity={dimmed ? 0.07 : active ? 1 : 0.5}
+                        strokeLinecap="round"
                         style={{
-                          transition: "fill-opacity 0.2s",
+                          transition: "stroke-opacity 0.2s, stroke-width 0.15s",
                           cursor: "pointer",
                         }}
-                        onClick={() => handlePlayerClick?.(player)}
-                      >
-                        {player.name}
-                      </text>
+                        onMouseEnter={() => setHovered(player.id)}
+                      />
                     );
                   })}
 
-                {/* Tooltip - flips left if near right edge, up if near bottom */}
-                {tooltip &&
-                  (() => {
-                    const color = colorOf(tooltip.player.id);
-                    const tipW = 148,
-                      tipH = 50;
-                    const tx =
-                      tooltip.x + 12 + tipW > svgWidth
-                        ? tooltip.x - tipW - 12
-                        : tooltip.x + 12;
-                    const ty =
-                      tooltip.y - tipH - 8 < 0
-                        ? tooltip.y + 8
-                        : tooltip.y - tipH - 8;
-                    return (
-                      <g style={{ pointerEvents: "none" }}>
-                        <rect
-                          x={tx}
-                          y={ty}
-                          width={tipW}
-                          height={tipH}
-                          rx={7}
-                          fill="var(--tooltip-bg)"
-                          stroke={color}
-                          strokeWidth={1}
-                          strokeOpacity={0.6}
+                  {/* Dots - smaller on mobile */}
+                  {chartPlayers.map((player) => {
+                    const color = colorOf(player.id);
+                    const dimmed = highlighted && highlighted !== player.id;
+                    const active = highlighted === player.id;
+                    return snapsOf(player.id).map((snap) => {
+                      const baseR = isMobile ? 2.5 : 3.5;
+                      return (
+                        <circle
+                          key={`${player.id}-${snap.match_index}`}
+                          cx={xScale(snap.match_index)}
+                          cy={yScale(snap.rank)}
+                          r={active ? baseR + 2 : baseR}
+                          fill={color}
+                          fillOpacity={dimmed ? 0.06 : active ? 1 : 0.65}
                           style={{
-                            filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.12))",
+                            cursor: "pointer",
+                            transition: "r 0.15s, fill-opacity 0.2s",
+                          }}
+                          onMouseEnter={() => {
+                            setHovered(player.id);
+                            setTooltip({
+                              x: xScale(snap.match_index),
+                              y: yScale(snap.rank),
+                              player,
+                              snap,
+                            });
+                          }}
+                          onMouseLeave={() => {
+                            setHovered(null);
+                            setTooltip(null);
                           }}
                         />
+                      );
+                    });
+                  })}
+
+                  {/* Name label at the end of each line - hidden on mobile (legend covers it) */}
+                  {!isMobile &&
+                    chartPlayers.map((player) => {
+                      const own = snapsOf(player.id);
+                      const snap = own[own.length - 1];
+                      if (!snap) return null;
+                      const color = colorOf(player.id);
+                      const dimmed = highlighted && highlighted !== player.id;
+                      return (
                         <text
-                          x={tx + 10}
-                          y={ty + 17}
+                          key={player.id}
+                          x={xScale(snap.match_index) + 8}
+                          y={yScale(snap.rank)}
                           fill={color}
                           fontSize={12}
-                          fontWeight={700}
+                          fontWeight={highlighted === player.id ? 800 : 500}
+                          dominantBaseline="middle"
+                          fillOpacity={dimmed ? 0.18 : 1}
+                          style={{
+                            transition: "fill-opacity 0.2s",
+                            cursor: "pointer",
+                          }}
+                          onClick={() => handlePlayerClick?.(player)}
                         >
-                          {tooltip.player.name}
+                          {player.name}
                         </text>
-                        <text
-                          x={tx + 10}
-                          y={ty + 34}
-                          fill="var(--tooltip-sub)"
-                          fontSize={11}
-                        >
-                          {t("leaderboard.tooltipStats", {
-                            elo: tooltip.snap.elo,
-                            rank: tooltip.snap.rank,
-                            match: tooltip.snap.match_index + 1,
-                          })}
-                        </text>
-                      </g>
-                    );
-                  })()}
-              </svg>
-            )}
+                      );
+                    })}
+
+                  {/* Tooltip - flips left if near right edge, up if near bottom */}
+                  {tooltip &&
+                    (() => {
+                      const color = colorOf(tooltip.player.id);
+                      const tipW = 148,
+                        tipH = 50;
+                      const tx =
+                        tooltip.x + 12 + tipW > svgWidth
+                          ? tooltip.x - tipW - 12
+                          : tooltip.x + 12;
+                      const ty =
+                        tooltip.y - tipH - 8 < 0
+                          ? tooltip.y + 8
+                          : tooltip.y - tipH - 8;
+                      return (
+                        <g style={{ pointerEvents: "none" }}>
+                          <rect
+                            x={tx}
+                            y={ty}
+                            width={tipW}
+                            height={tipH}
+                            rx={7}
+                            fill="var(--tooltip-bg)"
+                            stroke={color}
+                            strokeWidth={1}
+                            strokeOpacity={0.6}
+                            style={{
+                              filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.12))",
+                            }}
+                          />
+                          <text
+                            x={tx + 10}
+                            y={ty + 17}
+                            fill={color}
+                            fontSize={12}
+                            fontWeight={700}
+                          >
+                            {tooltip.player.name}
+                          </text>
+                          <text
+                            x={tx + 10}
+                            y={ty + 34}
+                            fill="var(--tooltip-sub)"
+                            fontSize={11}
+                          >
+                            {t("leaderboard.tooltipStats", {
+                              elo: tooltip.snap.elo,
+                              rank: tooltip.snap.rank,
+                              match: tooltip.snap.match_index + 1,
+                            })}
+                          </text>
+                        </g>
+                      );
+                    })()}
+                </svg>
+              )}
+            </div>
           </div>
 
           <p className="bump-hint">
@@ -948,129 +940,117 @@ export function Leaderboard({
             </div>
             {deletedSwitch}
           </div>
-          <div className="bump-legend">
-            {/* Only who has a line: one starts at the player's first match. */}
-            {chartPlayers.map((p) =>
-              lastPointIndex(eloChartData, p.name) < 0 ? null : (
-                <button
-                  key={p.id}
-                  className="bump-legend-btn"
-                  style={{
-                    opacity: hovered && hovered !== p.id ? 0.28 : 1,
-                    borderColor:
-                      hovered === p.id
-                        ? colorOf(p.id)
-                        : undefined,
-                  }}
-                  onMouseEnter={() => setHovered(p.id)}
-                  onMouseLeave={() => setHovered(null)}
-                  onClick={() => handlePlayerClick?.(p)}
-                >
-                  <span
-                    className="bump-legend-dot"
-                    style={{ background: colorOf(p.id) }}
-                  />
-                  {p.name}
-                </button>
-              ),
-            )}
-          </div>
+          <div className="chart-with-players">
+            <ChartPlayerList
+              // Only who has a line: one starts at the player's first match.
+              players={chartPlayers.filter((p) => lastPointIndex(eloChartData, p.name) >= 0)}
+              colorOf={colorOf}
+              highlighted={highlighted}
+              pinned={pinned}
+              onHover={setHovered}
+              onPin={setPinned}
+            />
 
-          <div
-            style={{
-              width: "100%",
-              height: Math.max(320, nPlayers * 48),
-            }}
-          >
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart
-                data={eloChartData}
-                margin={{ top: 12, right: 110, bottom: 8, left: 8 }}
-              >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  stroke="var(--bump-grid)"
-                />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fontSize: 11 }}
-                  interval="preserveStartEnd"
-                />
-                <YAxis
-                  domain={["auto", "auto"]}
-                  tick={{ fontSize: 11 }}
-                  width={48}
-                />
-                <Tooltip
-                  {...chartTooltipStyle}
-                  itemSorter={(item) => -(item.value as number)}
-                />
-                {(eloXAxis === "date"
-                  ? seasonDateRanges
-                  : seasonGameRanges
-                ).map((range, i) => {
-                  const season = (seasons ?? []).find(
-                    (s) => s.id === range.seasonId,
-                  );
-                  return (
-                    <ReferenceArea
-                      key={range.seasonId}
-                      x1={range.x1}
-                      x2={range.x2}
-                      fill={`hsl(${(i * 137) % 360}, 55%, 55%)`}
-                      fillOpacity={0.08}
-                      label={
-                        season
-                          ? {
-                              value: `S${season.number} · ${season.name}`,
-                              position: "insideTopLeft",
-                              fontSize: 10,
-                              fill: `hsl(${(i * 137) % 360}, 45%, 65%)`,
+            <div
+              className="chart-area"
+              style={{
+                height: Math.max(320, nPlayers * 48),
+              }}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  data={eloChartData}
+                  margin={{ top: 12, right: 110, bottom: 8, left: 8 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--bump-grid)"
+                  />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 11 }}
+                    interval="preserveStartEnd"
+                  />
+                  <YAxis
+                    domain={["auto", "auto"]}
+                    tick={{ fontSize: 11 }}
+                    width={48}
+                  />
+                  <Tooltip
+                    {...chartTooltipStyle}
+                    itemSorter={(item) => -(item.value as number)}
+                  />
+                  {(eloXAxis === "date"
+                    ? seasonDateRanges
+                    : seasonGameRanges
+                  ).map((range, i) => {
+                    const season = (seasons ?? []).find(
+                      (s) => s.id === range.seasonId,
+                    );
+                    return (
+                      <ReferenceArea
+                        key={range.seasonId}
+                        x1={range.x1}
+                        x2={range.x2}
+                        fill={`hsl(${(i * 137) % 360}, 55%, 55%)`}
+                        fillOpacity={0.08}
+                        label={
+                          season
+                            ? {
+                                value: `S${season.number} · ${season.name}`,
+                                position: "insideTopLeft",
+                                fontSize: 10,
+                                fill: `hsl(${(i * 137) % 360}, 45%, 65%)`,
+                              }
+                            : undefined
+                        }
+                      />
+                    );
+                  })}
+                  <ReferenceLine
+                    y={1500}
+                    stroke="#aaa"
+                    strokeDasharray="4 4"
+                    label={{
+                      value: "1500",
+                      position: "insideBottomRight",
+                      fontSize: 10,
+                      fill: "#aaa",
+                    }}
+                  />
+                  {chartPlayers.map((p) => {
+                    const color = colorOf(p.id);
+                    const dimmed = !!(highlighted && highlighted !== p.id);
+                    return (
+                      <Line
+                        key={p.id}
+                        type="monotone"
+                        dataKey={p.name}
+                        stroke={color}
+                        strokeWidth={highlighted === p.id ? 3 : 1.5}
+                        strokeOpacity={dimmed ? 0.12 : 1}
+                        dot={false}
+                        activeDot={{ r: 4 }}
+                        label={
+                          <EloLineLabel
+                            lastIndex={lastPointIndex(eloChartData, p.name)}
+                            playerName={p.name}
+                            color={color}
+                            dimmed={dimmed}
+                            active={highlighted === p.id}
+                            onClick={
+                              handlePlayerClick && (() => handlePlayerClick(p))
                             }
-                          : undefined
-                      }
-                    />
-                  );
-                })}
-                <ReferenceLine
-                  y={1500}
-                  stroke="#aaa"
-                  strokeDasharray="4 4"
-                  label={{
-                    value: "1500",
-                    position: "insideBottomRight",
-                    fontSize: 10,
-                    fill: "#aaa",
-                  }}
-                />
-                {chartPlayers.map((p) => {
-                  const color = colorOf(p.id);
-                  const dimmed = !!(hovered && hovered !== p.id);
-                  return (
-                    <Line
-                      key={p.id}
-                      type="monotone"
-                      dataKey={p.name}
-                      stroke={color}
-                      strokeWidth={hovered === p.id ? 3 : 1.5}
-                      strokeOpacity={dimmed ? 0.12 : 1}
-                      dot={false}
-                      activeDot={{ r: 4 }}
-                      label={
-                        <EloLineLabel
-                          lastIndex={lastPointIndex(eloChartData, p.name)}
-                          playerName={p.name}
-                          color={color}
-                          dimmed={dimmed}
-                        />
-                      }
-                      onMouseEnter={() => setHovered(p.id)}
-                      onMouseLeave={() => setHovered(null)}
-                    />
-                  );
-                })}
-              </LineChart>
-            </ResponsiveContainer>
+                          />
+                        }
+                        onMouseEnter={() => setHovered(p.id)}
+                        onMouseLeave={() => setHovered(null)}
+                      />
+                    );
+                  })}
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
           </div>
 
           <p className="bump-hint">
@@ -1079,6 +1059,60 @@ export function Leaderboard({
         </div>
       )}
     </div>
+  );
+}
+
+interface ChartPlayerListProps {
+  players: Player[];
+  colorOf: (id: string) => string;
+  /** Whose line stands out right now: the hovered player, else the pinned one. */
+  highlighted: string | null;
+  pinned: string | null;
+  onHover: (id: string | null) => void;
+  onPin: (id: string | null) => void;
+}
+
+/**
+ * The players beside a graph (above it on narrow screens). Hovering one
+ * highlights their line; a click keeps it highlighted until the next one.
+ */
+function ChartPlayerList({
+  players,
+  colorOf,
+  highlighted,
+  pinned,
+  onHover,
+  onPin,
+}: ChartPlayerListProps) {
+  const { t } = useTranslation();
+  return (
+    <ul className="chart-players" aria-label={t("leaderboard.chartPlayers")}>
+      {players.map((p) => (
+        <li key={p.id}>
+          <button
+            type="button"
+            className={`bump-legend-btn${
+              highlighted && highlighted !== p.id ? " is-dimmed" : ""
+            }`}
+            aria-pressed={pinned === p.id}
+            style={{
+              borderColor: highlighted === p.id ? colorOf(p.id) : undefined,
+            }}
+            // Not on touch: a tap would count as a hover that never ends, and
+            // the second tap couldn't clear the highlight.
+            onPointerEnter={(e) => e.pointerType !== "touch" && onHover(p.id)}
+            onPointerLeave={() => onHover(null)}
+            onClick={() => onPin(pinned === p.id ? null : p.id)}
+          >
+            <span
+              className="bump-legend-dot"
+              style={{ background: colorOf(p.id) }}
+            />
+            <span className="bump-legend-name">{p.name}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -1100,6 +1134,9 @@ interface EloLineLabelProps {
   playerName: string;
   color: string;
   dimmed: boolean;
+  active: boolean;
+  /** Opens the player's details. */
+  onClick?: () => void;
 }
 
 function EloLineLabel({
@@ -1110,6 +1147,8 @@ function EloLineLabel({
   playerName,
   color,
   dimmed,
+  active,
+  onClick,
 }: EloLineLabelProps) {
   if (index !== lastIndex) return null;
   return (
@@ -1118,10 +1157,14 @@ function EloLineLabel({
       y={y}
       fill={color}
       fontSize={12}
-      fontWeight={500}
+      fontWeight={active ? 800 : 500}
       dominantBaseline="middle"
       fillOpacity={dimmed ? 0.18 : 1}
-      style={{ transition: "fill-opacity 0.2s" }}
+      style={{
+        transition: "fill-opacity 0.2s",
+        cursor: onClick ? "pointer" : undefined,
+      }}
+      onClick={onClick}
     >
       {playerName}
     </text>
