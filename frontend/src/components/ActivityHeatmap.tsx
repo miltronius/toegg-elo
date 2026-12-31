@@ -88,6 +88,7 @@ export function ActivityHeatmap({
     const startDate = new Date(start.slice(0, 10) + "T00:00:00Z");
     const endDate = new Date(end.slice(0, 10) + "T00:00:00Z");
     // Never draw past today - future days are omitted entirely.
+    // oxlint-disable-next-line react/purity -- pre-existing; eslint-plugin-react-hooks never flagged it
     const today = new Date(dayStr(new Date()) + "T00:00:00Z");
 
     const columns = Math.max(minWeeks, fitWeeks);
@@ -132,7 +133,7 @@ export function ActivityHeatmap({
     if (week.length) weeks.push(week);
 
     return { weeks, monthLabels, maxGames: max };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- MONTH_LABELS is stable per language; re-deriving on identity churn is unnecessary
+    // oxlint-disable-next-line react/exhaustive-deps -- MONTH_LABELS is stable per language; re-deriving on identity churn is unnecessary
   }, [activity, start, end, minWeeks, fitWeeks, rows]);
 
   // When the grid is wider than the widget, keep the most recent week in view.

@@ -1,4 +1,4 @@
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 // Initialize i18n so components using useTranslation() render real strings
 // (defaults to English) in tests instead of raw translation keys.
 import "../lib/i18n";
@@ -22,7 +22,7 @@ if (typeof globalThis.localStorage?.getItem !== "function") {
 }
 
 // Mock ResizeObserver (not available in jsdom)
-global.ResizeObserver = class ResizeObserver {
+globalThis.ResizeObserver = class ResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}

@@ -35,7 +35,7 @@ function setup() {
 
   const view = renderHook(() =>
     useRealtimeSync({
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line typescript/no-explicit-any
       queryClient: queryClient as any,
       onRemoteChange,
     }),
