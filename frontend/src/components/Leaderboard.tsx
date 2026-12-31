@@ -183,8 +183,20 @@ export function Leaderboard({
   // at their deletion date.
   const [hideDeleted, setHideDeleted] = useState(true);
   const [hovered, setHovered] = useState<string | null>(null);
-  // Clicked in the graphs' player list: highlighted until clicked again.
+  // Clicked in the graphs' player list: highlighted until clicked again, or
+  // until a click elsewhere. Controls and dialogs don't count as elsewhere, so
+  // switching graphs or looking at the player's details keeps it.
   const [pinned, setPinned] = useState<string | null>(null);
+  useEffect(() => {
+    if (!pinned) return;
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as Element;
+      if (!target.closest("button, select, input, label, .chart-name, .fixed"))
+        setPinned(null);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [pinned]);
   const [tooltip, setTooltip] = useState<{
     x: number;
     y: number;
@@ -251,6 +263,8 @@ export function Leaderboard({
   // The graphs look back, so all-time they can draw deleted players too, up to
   // their deletion date - the switch decides.
   const sortedPlayers = [...visiblePlayers].sort(byElo);
+  const ranks = new Map(sortedPlayers.map((p, i) => [p.id, i + 1]));
+  const rankOf = (id: string) => ranks.get(id);
   const { chartPlayers, anyDeleted, colorIndex } = useMemo(() => {
     const candidates = filterRoster(scopedPlayers, rosterFilter).sort(byElo);
     return {
@@ -421,11 +435,16 @@ export function Leaderboard({
 
   // Responsive padding: smaller right pad on mobile (no name labels, just dots)
   const isMobile = svgWidth > 0 && svgWidth < 480;
+  // Room for the names at the line ends: as much as the longest one needs.
+  const nameGutter = Math.min(
+    110,
+    18 + 7.5 * Math.max(0, ...chartPlayers.map((p) => p.name.length)),
+  );
   const PAD = {
     top: isMobile ? 32 : 44,
-    right: isMobile ? 16 : 110,
+    right: isMobile ? 16 : nameGutter,
     bottom: isMobile ? 32 : 44,
-    left: isMobile ? 28 : 44,
+    left: isMobile ? 28 : 32,
   };
 
   const chartH = Math.max(
@@ -704,10 +723,12 @@ export function Leaderboard({
               // Only who has a line: one starts at the player's first match.
               players={chartPlayers.filter((p) => snapsByPlayer.has(p.id))}
               colorOf={colorOf}
+              rankOf={rankOf}
               highlighted={highlighted}
               pinned={pinned}
               onHover={setHovered}
               onPin={setPinned}
+              onShowDetails={handlePlayerClick}
             />
 
             {/* SVG container - fills full card width */}
@@ -843,6 +864,7 @@ export function Leaderboard({
                       return (
                         <text
                           key={player.id}
+                          className="chart-name"
                           x={xScale(snap.match_index) + 8}
                           y={yScale(snap.rank)}
                           fill={color}
@@ -952,10 +974,12 @@ export function Leaderboard({
               // Only who has a line: one starts at the player's first match.
               players={chartPlayers.filter((p) => lastPointIndex(eloChartData, p.name) >= 0)}
               colorOf={colorOf}
+              rankOf={rankOf}
               highlighted={highlighted}
               pinned={pinned}
               onHover={setHovered}
               onPin={setPinned}
+              onShowDetails={handlePlayerClick}
             />
 
             <div
@@ -967,7 +991,7 @@ export function Leaderboard({
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
                   data={eloChartData}
-                  margin={{ top: 12, right: 110, bottom: 8, left: 8 }}
+                  margin={{ top: 12, right: nameGutter, bottom: 8, left: 0 }}
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
@@ -981,7 +1005,7 @@ export function Leaderboard({
                   <YAxis
                     domain={["auto", "auto"]}
                     tick={{ fontSize: 11 }}
-                    width={48}
+                    width={40}
                   />
                   <Tooltip
                     {...chartTooltipStyle}
@@ -1072,30 +1096,45 @@ export function Leaderboard({
 interface ChartPlayerListProps {
   players: Player[];
   colorOf: (id: string) => string;
+  /** Their place in the table; none for a deleted player it doesn't list. */
+  rankOf: (id: string) => number | undefined;
   /** Whose line stands out right now: the hovered player, else the pinned one. */
   highlighted: string | null;
   pinned: string | null;
   onHover: (id: string | null) => void;
   onPin: (id: string | null) => void;
+  /** Opens a player's details; absent for visitors who can't. */
+  onShowDetails?: (player: Player) => void;
 }
 
 /**
  * The players beside a graph (above it on narrow screens). Hovering one
- * highlights their line; a click keeps it highlighted until the next one.
+ * highlights their line; a click keeps it highlighted until the next one, or a
+ * click anywhere else. The icon opens the player's details.
  */
 function ChartPlayerList({
   players,
   colorOf,
+  rankOf,
   highlighted,
   pinned,
   onHover,
   onPin,
+  onShowDetails,
 }: ChartPlayerListProps) {
   const { t } = useTranslation();
   return (
     <ul className="chart-players" aria-label={t("leaderboard.chartPlayers")}>
       {players.map((p) => (
-        <li key={p.id}>
+        <li
+          key={p.id}
+          style={{ "--player-color": colorOf(p.id) } as CSSProperties}
+          className={onShowDetails ? "has-details" : undefined}
+          // Not on touch: a tap would count as a hover that never ends, and
+          // the second tap couldn't clear the highlight.
+          onPointerEnter={(e) => e.pointerType !== "touch" && onHover(p.id)}
+          onPointerLeave={() => onHover(null)}
+        >
           <button
             type="button"
             className={`bump-legend-btn${
@@ -1106,13 +1145,11 @@ function ChartPlayerList({
                   : " is-dimmed"
             }`}
             aria-pressed={pinned === p.id}
-            style={{ "--player-color": colorOf(p.id) } as CSSProperties}
-            // Not on touch: a tap would count as a hover that never ends, and
-            // the second tap couldn't clear the highlight.
-            onPointerEnter={(e) => e.pointerType !== "touch" && onHover(p.id)}
-            onPointerLeave={() => onHover(null)}
             onClick={() => onPin(pinned === p.id ? null : p.id)}
           >
+            <span className="bump-legend-rank" aria-hidden="true">
+              {rankOf(p.id) && `#${rankOf(p.id)}`}
+            </span>
             <span
               className="bump-legend-dot"
               style={{ background: colorOf(p.id) }}
@@ -1122,9 +1159,29 @@ function ChartPlayerList({
               {p.current_elo}
             </span>
           </button>
+          {onShowDetails && (
+            <button
+              type="button"
+              className="chart-player-details"
+              aria-label={t("leaderboard.showDetails", { name: p.name })}
+              title={t("leaderboard.showDetails", { name: p.name })}
+              onClick={() => onShowDetails(p)}
+            >
+              <PersonIcon />
+            </button>
+          )}
         </li>
       ))}
     </ul>
+  );
+}
+
+function PersonIcon() {
+  return (
+    <svg width={13} height={13} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <circle cx="8" cy="4.5" r="3.5" />
+      <path d="M1.5 15a6.5 5.5 0 0 1 13 0z" />
+    </svg>
   );
 }
 
@@ -1165,6 +1222,7 @@ function EloLineLabel({
   if (index !== lastIndex) return null;
   return (
     <text
+      className="chart-name"
       x={x + 8}
       y={y}
       fill={color}

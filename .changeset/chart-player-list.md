@@ -2,5 +2,5 @@
 "toegg-elo-frontend": minor
 ---
 
-Leaderboard graphs: players are listed beside the graph, and a click keeps their line highlighted.
-The name at the end of a line opens the player's details, now in the Elo chart too.
+Wider Leaderboard graphs, with a player list beside them: click someone to keep their line highlighted.
+Each row shows rank and Elo, and an icon that opens the player's details, as does the name at the end of a line.

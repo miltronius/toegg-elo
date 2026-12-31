@@ -1069,7 +1069,7 @@ td.winrate {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  width: 10rem;
+  max-width: 14rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1130,7 +1130,40 @@ td.winrate {
   flex-shrink: 0;
   display: inline-block;
 }
-.bump-legend-elo {
+.chart-players li {
+  position: relative;
+}
+/* A player's details icon, over the right end of their row. It shows on hover
+   and for the picked player, so the list isn't a column of icons. */
+.chart-player-details {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 7px;
+  background: none;
+  border: none;
+  color: var(--color-text-light);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+}
+.chart-players li:hover .chart-player-details,
+.chart-player-details:focus-visible,
+[aria-pressed="true"] + .chart-player-details {
+  opacity: 1;
+  pointer-events: auto;
+}
+.chart-player-details:hover {
+  color: var(--color-text);
+}
+.has-details .bump-legend-btn[aria-pressed="true"] {
+  padding-right: 28px;
+}
+.bump-legend-elo,
+.bump-legend-rank {
   display: none;
 }
 /* Beside the graph it's a plain list with the ratings; the boxes are only for
@@ -1154,9 +1187,21 @@ td.winrate {
     box-shadow: inset 3px 0 0 var(--player-color);
     font-weight: 700;
   }
+  .chart-players .has-details .bump-legend-btn {
+    padding-right: 28px;
+  }
+  .bump-legend-rank {
+    display: inline;
+    min-width: 1.6rem;
+    text-align: right;
+    font-size: 0.72rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
   .bump-legend-elo {
     display: inline;
     margin-left: auto;
+    padding-left: 8px;
     font-size: 0.72rem;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
@@ -1189,11 +1234,16 @@ td.winrate {
     margin-left 0.4s cubic-bezier(0.4, 0, 0.2, 1),
     margin-right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
+/* A graph takes the whole window (up to a cap), whatever the page's column. */
 .lb-expanded {
-  margin-left: -10rem;
-  margin-right: -10rem;
-  padding-left: calc(1.5rem + 3rem);
-  padding-right: calc(1.5rem + 3rem);
+  --lb-width: min(100vw - 3rem, 112rem);
+  margin-left: calc((100% - var(--lb-width)) / 2);
+  margin-right: calc((100% - var(--lb-width)) / 2);
+}
+/* The window's content already fills it. */
+[data-theme="win95"] .lb-expanded {
+  margin-left: 0;
+  margin-right: 0;
 }
 @media (max-width: 768px) {
   .lb-expanded {

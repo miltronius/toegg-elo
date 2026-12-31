@@ -555,6 +555,59 @@ describe("Leaderboard - the graphs' player list", () => {
     expect(entry("Bob")).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("shows the table's rank, and none for a deleted player", async () => {
+    const user = userEvent.setup();
+    // Carl outranks Bob without having played, so he has a rank but no line.
+    const field = [
+      PLAYERS[0],
+      player("ccc", "Carl", 1600),
+      player("bbb", "Bob", 1480),
+      { ...player("g", "Gus", 1650), deleted_at: "2026-12-02T18:00:00Z" },
+    ];
+    render(<Leaderboard players={field} history={[...history, row("g", 1520)]} />);
+    await user.click(screen.getByRole("button", { name: /ELO Chart/ }));
+    await user.click(screen.getByRole("checkbox", { name: "Hide deleted players" }));
+    const rankOf = (name: string) => entry(name).querySelector(".bump-legend-rank")?.textContent;
+    expect(["Alice", "Bob", "Gus"].map(rankOf)).toEqual(["#1", "#3", ""]);
+  });
+
+  it("clears on a click anywhere else, but not on the graph's controls", async () => {
+    const user = userEvent.setup();
+    render(<Leaderboard players={PLAYERS} history={history} />);
+    await user.click(screen.getByRole("button", { name: /ELO Chart/ }));
+    await user.click(entry("Alice"));
+    await user.click(screen.getByRole("button", { name: "Per Game" }));
+    await user.click(screen.getByRole("button", { name: /Bump Chart/ }));
+    expect(entry("Alice")).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("heading", { name: "Leaderboard" }));
+    expect(entry("Alice")).toHaveAttribute("aria-pressed", "false");
+    expect(entry("Bob")).not.toHaveClass("is-dimmed");
+  });
+
+  it("opens the player's details from the icon, and keeps the highlight", async () => {
+    const user = userEvent.setup();
+    const onPlayerClick = vi.fn();
+    render(
+      <>
+        <Leaderboard players={PLAYERS} history={history} onPlayerClick={onPlayerClick} />
+        <div data-testid="dialog-backdrop" className="fixed" />
+      </>,
+    );
+    await user.click(screen.getByRole("button", { name: /ELO Chart/ }));
+    await user.click(entry("Alice"));
+    await user.click(screen.getByRole("button", { name: "Show details for Alice" }));
+    expect(onPlayerClick).toHaveBeenCalledExactlyOnceWith(PLAYERS[0]);
+    // Closing the dialog is no click on the page.
+    await user.click(screen.getByTestId("dialog-backdrop"));
+    expect(entry("Alice")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("has no details icon where details can't be opened", async () => {
+    render(<Leaderboard players={PLAYERS} history={history} />);
+    await userEvent.click(screen.getByRole("button", { name: /ELO Chart/ }));
+    expect(screen.queryByRole("button", { name: /Show details/ })).not.toBeInTheDocument();
+  });
+
   it("clears on a second tap, where a tap also counts as a hover", async () => {
     const user = userEvent.setup();
     render(<Leaderboard players={PLAYERS} history={history} />);

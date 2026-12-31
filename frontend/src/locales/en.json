@@ -624,6 +624,7 @@
     "perGame": "Per Game",
     "hideDeleted": "Hide deleted players",
     "chartPlayers": "Players",
+    "showDetails": "Show details for {{name}}",
     "hintTapLine": "Tap a player or a line to highlight",
     "hintBump": "Hover a line or dot, or click a player in the list, to highlight · click a name in the graph to view player",
     "hintElo": "Hover a line, or click a player in the list, to highlight · click a name in the graph to view player",
