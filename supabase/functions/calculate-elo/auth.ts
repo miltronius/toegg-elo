@@ -3,7 +3,7 @@
  *
  * The function writes with the service role, so the RLS policies on `matches`,
  * `elo_history` and `players` never see the caller - this check is the only
- * thing standing in for "Users and admins can insert matches". The platform's
+ * thing that decides who records a match. The platform's
  * `verify_jwt` gate is no substitute: it accepts the anon key (a valid JWT with
  * no user behind it) and the new publishable keys, both of which ship in the
  * frontend bundle.
@@ -12,7 +12,7 @@
  * network; index.ts supplies the two lookups.
  */
 
-/** Mirrors the "Users and admins can insert matches" RLS policy. */
+/** The only place this is decided: no RLS policy lets a client insert matches. */
 export const RECORDING_ROLES: readonly string[] = ["user", "admin"];
 
 export type Authorization =

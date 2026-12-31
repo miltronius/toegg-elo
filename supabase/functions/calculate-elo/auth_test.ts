@@ -72,7 +72,7 @@ Deno.test("auth: a user without a profile is refused, not given a default role",
   if (!result.ok) assertEquals(result.status, 403);
 });
 
-Deno.test("auth: user and admin may record, matching the insert RLS policy", async () => {
+Deno.test("auth: user and admin may record", async () => {
   for (const role of ["user", "admin"]) {
     const result = await authorizeRecorder(
       `Bearer ${USER_TOKEN}`,

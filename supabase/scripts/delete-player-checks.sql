@@ -198,6 +198,8 @@ SELECT pg_temp.expect('restoring twice is a no-op', $q$SELECT restore_player('00
 SELECT pg_temp.expect('restoring nobody is refused', $q$SELECT restore_player('00000000-0000-4000-8000-00000000b0ff')$q$, 'player_not_found');
 SELECT pg_temp.expect('and they can play again', $q$SELECT pg_temp.play('00000000-0000-4000-8000-00000000b001')$q$, 'player_deleted');
 SELECT pg_temp.expect('once the other one is back too', $q$SELECT restore_player('00000000-0000-4000-8000-00000000b004')$q$, NULL);
+-- Only calculate-elo inserts matches, and it writes with the service role.
+SET LOCAL ROLE service_role;
 SELECT pg_temp.expect('they play', $q$SELECT pg_temp.play('00000000-0000-4000-8000-00000000b001')$q$, NULL);
 
 -- ── A restore within the season puts everything back ─────────────
