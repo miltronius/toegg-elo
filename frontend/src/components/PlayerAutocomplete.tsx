@@ -36,7 +36,7 @@ interface PlayerAutocompleteProps {
  * grows: it can only be searched by typing a name's first letters, blind, with
  * no visible feedback. This is a standard combobox - text filters the list,
  * arrows and Enter work, and the roster is alphabetical so a name always sits
- * where the reader expects.
+ * where the reader expects - after you, who come first with a "you" badge.
  *
  * Selection is still by id; the text box is only a means of finding it. Typing
  * something that matches nobody therefore selects nobody, and the field snaps
@@ -82,8 +82,8 @@ export function PlayerAutocomplete({
     const available = players.filter((p) => !excludeIds.includes(p.id));
     // While closed the box shows the selection, so an unfiltered list is right
     // on open; once the user types, that text is the filter.
-    return filterPlayers(available, open ? query : "");
-  }, [players, excludeIds, query, open]);
+    return filterPlayers(available, open ? query : "", myPlayerId);
+  }, [players, excludeIds, query, open, myPlayerId]);
 
   const close = () => {
     setOpen(false);
@@ -232,7 +232,7 @@ export function PlayerAutocomplete({
               >
                 <span className="player-ac-name">{player.name}</span>
                 {player.id === myPlayerId && (
-                  <span className="player-ac-you">{t("linking.you")}</span>
+                  <span className="streak-badge you player-ac-you">{t("playerPicker.you")}</span>
                 )}
                 <span className="player-ac-elo">{eloOf(player)}</span>
               </button>

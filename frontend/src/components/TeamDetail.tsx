@@ -153,7 +153,7 @@ export function TeamDetail({
           <div className="stat-card">
             <div className="stat-label">{t("teamDetail.record")}</div>
             <div className="stat-value" style={{ fontSize: "1.1rem" }}>
-              {team.wins} - {team.losses}
+              {team.wins}:{team.losses}
             </div>
           </div>
           <GoalStatCard goals={team.goals} />

@@ -18,6 +18,7 @@ const player = (id: string, name: string): Player => ({
   created_at: "2026-01-01T00:00:00Z",
   anonymous_name: null,
   is_linked: false,
+  deleted_at: null,
 });
 const PLAYERS = [
   player("a", "Anna"),
@@ -93,32 +94,32 @@ async function pick(name: string) {
 describe("MatchHistory filters", () => {
   it("shows every match unfiltered", () => {
     renderHistory();
-    expect(tallies()).toEqual(["3 - 0", "2 - 0", "1 - 0"]);
+    expect(tallies()).toEqual(["3:0", "2:0", "1:0"]);
     expect(screen.queryByText(/of 3 matches/)).not.toBeInTheDocument();
   });
 
   it("narrows to matches with all picked players", async () => {
     renderHistory();
     await pick("Anna");
-    expect(tallies()).toEqual(["2 - 0", "1 - 0"]);
+    expect(tallies()).toEqual(["2:0", "1:0"]);
     expect(screen.getByText("2 of 3 matches")).toBeInTheDocument();
     await pick("Dario");
-    expect(tallies()).toEqual(["2 - 0"]);
+    expect(tallies()).toEqual(["2:0"]);
     expect(screen.getByText("Matches with all of them")).toBeInTheDocument();
 
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Remove Anna from the filter" }));
-    expect(tallies()).toEqual(["3 - 0", "2 - 0"]);
+    expect(tallies()).toEqual(["3:0", "2:0"]);
   });
 
   it("narrows by season, together with players", async () => {
     renderHistory();
     const user = userEvent.setup();
     await user.selectOptions(screen.getByRole("combobox", { name: "Season" }), "s2");
-    expect(tallies()).toEqual(["3 - 0", "2 - 0"]);
+    expect(tallies()).toEqual(["3:0", "2:0"]);
     await user.click(playerBox());
     await user.click(screen.getByRole("option", { name: /Anna/ }));
-    expect(tallies()).toEqual(["2 - 0"]);
+    expect(tallies()).toEqual(["2:0"]);
   });
 
   it("says so when nothing matches", async () => {

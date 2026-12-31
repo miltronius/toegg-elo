@@ -272,7 +272,8 @@
   "playerPicker": {
     "placeholder": "Type a name…",
     "clear": "Clear selection",
-    "noMatch": "No player matches"
+    "noMatch": "No player matches",
+    "you": "you"
   },
   "common": {
     "loading": "Loading",
@@ -584,7 +585,7 @@
     "noTeamsForPlayer": "No teams found for this player.",
     "team": "Team",
     "combinedElo": "Combined ELO",
-    "record": "W - L",
+    "record": "W:L",
     "winRate": "Win Rate",
     "topRival": "Top Rival",
     "winstreak": "Winstreak",
@@ -649,7 +650,7 @@
     "kStandard": "32 - Steadier",
     "kFaster": "48 - Standard",
     "kVeryFast": "64 - Very fast",
-    "kHint": "Elo moved per game, not per match. A match is scored game by game, so at 48 an even 2-0 moves 48 and an even 2-1 moves 24.",
+    "kHint": "Elo moved per game, not per match. A match is scored game by game, so at 48 an even 2:0 moves 48 and an even 2:1 moves 24.",
     "partnerNone": "0% - partner ignored",
     "partnerQuarter": "25% - your rating counts triple",
     "partnerThird": "33% - your rating counts double",
@@ -763,8 +764,8 @@
     "versus_one": "{{a}} vs {{b}} · {{count}} game",
     "versus_other": "{{a}} vs {{b}} · {{count}} games",
     "record": "{{wins}}W - {{losses}}L",
-    "leads": "{{name}} leads {{wins}}-{{losses}}",
-    "even": "Even at {{wins}}-{{losses}}",
+    "leads": "{{name}} leads {{wins}}:{{losses}}",
+    "even": "Even at {{wins}}:{{losses}}",
     "nodeGames_one": "{{count}} game",
     "nodeGames_other": "{{count}} games"
   }

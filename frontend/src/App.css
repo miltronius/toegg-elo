@@ -1534,12 +1534,12 @@ td.winrate {
   font-weight: 700;
   color: var(--color-primary);
 }
-/* "(you)" sits right after the name; the auto margin keeps the Elo pushed
-   to the far edge as before. */
+/* The "you" badge sits right after the name; the auto margin keeps the Elo
+   pushed to the far edge. Tight padding, so your row is no taller. */
 .player-ac-you {
-  margin: 0 auto 0 0.35em;
-  font-size: 0.8rem;
-  color: var(--color-text-light);
+  flex-shrink: 0;
+  margin: 0 auto 0 0.45em;
+  padding: 0 0.4rem;
 }
 .player-ac-elo {
   flex-shrink: 0;

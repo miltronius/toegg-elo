@@ -132,7 +132,7 @@ describe("MatchForm series entry", () => {
       within(gameRows()[1]).getByRole("button", { name: /Team A won game 2/ }),
     );
 
-    expect(screen.getByText("Series").parentElement).toHaveTextContent("2 - 0");
+    expect(screen.getByText("Series").parentElement).toHaveTextContent("2:0");
     await user.click(submitButton());
 
     expect(recordMatch).toHaveBeenCalledWith("p1", "p2", "p3", "p4", [
@@ -225,7 +225,7 @@ describe("MatchForm series entry", () => {
     );
 
     // The tally is split across elements, so read the whole "Series" line.
-    expect(screen.getByText("Series").parentElement).toHaveTextContent("2 - 1");
+    expect(screen.getByText("Series").parentElement).toHaveTextContent("2:1");
 
     await user.click(submitButton());
 

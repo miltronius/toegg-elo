@@ -272,7 +272,8 @@
   "playerPicker": {
     "placeholder": "Name eingeben…",
     "clear": "Auswahl löschen",
-    "noMatch": "Kein Spieler gefunden"
+    "noMatch": "Kein Spieler gefunden",
+    "you": "du"
   },
   "common": {
     "loading": "Wird geladen",
@@ -584,7 +585,7 @@
     "noTeamsForPlayer": "Keine Teams für diesen Spieler gefunden.",
     "team": "Team",
     "combinedElo": "Kombiniertes ELO",
-    "record": "S - N",
+    "record": "S:N",
     "winRate": "Siegquote",
     "topRival": "Top-Rivale",
     "winstreak": "Siegesserie",
@@ -763,8 +764,8 @@
     "versus_one": "{{a}} vs. {{b}} · {{count}} Spiel",
     "versus_other": "{{a}} vs. {{b}} · {{count}} Spiele",
     "record": "{{wins}}S - {{losses}}N",
-    "leads": "{{name}} führt {{wins}}-{{losses}}",
-    "even": "Unentschieden bei {{wins}}-{{losses}}",
+    "leads": "{{name}} führt {{wins}}:{{losses}}",
+    "even": "Unentschieden bei {{wins}}:{{losses}}",
     "nodeGames_one": "{{count}} Spiel",
     "nodeGames_other": "{{count}} Spiele"
   }

@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PlayerAutocomplete } from "./PlayerAutocomplete";
 import type { Player } from "../lib/supabase";
@@ -214,9 +214,36 @@ describe("PlayerAutocomplete - you", () => {
 
     const marked = screen
       .getAllByRole("option")
-      .filter((o) => o.textContent?.includes("(you)"));
+      .filter((o) => within(o).queryByText("you"));
     expect(marked).toHaveLength(1);
     expect(marked[0].querySelector(".player-ac-name")?.textContent).toBe("Anna");
+  });
+
+  it("lists you first on opening, then everyone else by name", async () => {
+    me.myPlayerId = "p1";
+    const user = userEvent.setup();
+    const { input } = setup();
+    await user.click(input);
+
+    expect(optionNames()).toEqual(["Susanne", "Andreas", "Anna", "Müller"]);
+  });
+
+  it("goes by the best match again once you type", async () => {
+    me.myPlayerId = "p1";
+    const user = userEvent.setup();
+    const { input } = setup();
+    await user.type(input, "an");
+
+    expect(optionNames()).toEqual(["Andreas", "Anna", "Susanne"]);
+  });
+
+  it("leaves you out once you're picked elsewhere", async () => {
+    me.myPlayerId = "p1";
+    const user = userEvent.setup();
+    const { input } = setup({ excludeIds: ["p1"] });
+    await user.click(input);
+
+    expect(optionNames()).toEqual(["Andreas", "Anna", "Müller"]);
   });
 
   it("marks nobody when you have no player", async () => {
@@ -224,6 +251,6 @@ describe("PlayerAutocomplete - you", () => {
     const { input } = setup();
     await user.click(input);
 
-    expect(screen.queryByText("(you)")).not.toBeInTheDocument();
+    expect(screen.queryByText("you")).not.toBeInTheDocument();
   });
 });

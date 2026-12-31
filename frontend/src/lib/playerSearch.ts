@@ -49,14 +49,23 @@ export function normalizeForSearch(text: string): string {
  * with the query first, then names that merely contain it. Typing "an" should
  * offer Anna before Susanne, while still not hiding Susanne.
  *
- * An empty query lists everyone, so opening the picker shows the full roster.
+ * An empty query lists everyone, so opening the picker shows the full roster -
+ * with `firstId` (you) on top, since you're the player you pick most. Typing
+ * drops that: then the best match comes first.
  */
 export function filterPlayers<T extends NamedPlayer>(
   players: T[],
   query: string,
+  firstId: string | null = null,
 ): T[] {
   const q = normalizeForSearch(query);
-  if (!q) return sortPlayersByName(players);
+  if (!q) {
+    const sorted = sortPlayersByName(players);
+    return [
+      ...sorted.filter((p) => p.id === firstId),
+      ...sorted.filter((p) => p.id !== firstId),
+    ];
+  }
 
   const prefix: T[] = [];
   const contains: T[] = [];

@@ -223,7 +223,7 @@ export function MatchHistory({
                     {match.games ? (
                       <>
                         <div className="font-bold text-lg tabular-nums text-text">
-                          {match.team_a_games} - {match.team_b_games}
+                          {match.team_a_games}:{match.team_b_games}
                         </div>
                         <div className="text-[0.7rem] font-semibold text-text-light">
                           {t("matchHistory.vs")}
@@ -235,7 +235,7 @@ export function MatchHistory({
                             {match.games.map((game, gameIndex) =>
                               game.a === null || game.b === null ? null : (
                                 <li key={gameIndex}>
-                                  {game.a} - {game.b}
+                                  {game.a}:{game.b}
                                 </li>
                               ),
                             )}
