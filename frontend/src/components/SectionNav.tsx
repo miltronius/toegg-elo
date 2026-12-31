@@ -31,7 +31,7 @@ const reducedMotion = () =>
  * A sticky list of contents for a long page (the Admin tab, the Timeline).
  * Each entry is a real `#id` link - so it still works without the script -
  * that scrolls smoothly to its section and moves focus there (sections carry
- * tabIndex={-1}). The entry for the section being read is marked
+ * tabIndex={-1}), opening it first if it's a collapsed <details>. The entry for the section being read is marked
  * `aria-current`, from an IntersectionObserver.
  *
  * Shown on wide screens only; App.css hides it below the breakpoint, where
@@ -78,6 +78,8 @@ export function SectionNav({ entries, label, onReveal }: SectionNavProps) {
   const scrollTo = (id: string): boolean => {
     const target = document.getElementById(id);
     if (!target) return false;
+    const card = target.firstElementChild;
+    if (card instanceof HTMLDetailsElement) card.open = true;
     target.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
     target.focus({ preventScroll: true });
     return true;

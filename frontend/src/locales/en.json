@@ -95,12 +95,20 @@
       "account_already_linked": "This account is already linked to a player.",
       "player_already_linked": "Someone has already claimed this player.",
       "player_not_found": "That player no longer exists.",
-      "not_linked": "That player isn't linked to an account."
+      "not_linked": "That player isn't linked to an account.",
+      "player_deleted": "That player has been deleted.",
+      "player_has_matches": "That player has played a match since this list was loaded. Please try again.",
+      "player_not_deleted": "That player isn't deleted.",
+      "deletion_date_invalid": "That date can't be used. Please pick today or an earlier day.",
+      "deletion_date_before_last_game": "The player has a game after that date. The list has been refreshed - please pick a later day."
     }
   },
   "userManagement": {
     "loading": "Loading users...",
     "title": "User Management",
+    "search": "Search by email or player",
+    "allRoles": "All",
+    "noneMatch": "No users match.",
     "email": "Email",
     "role": "Role",
     "joined": "Joined",
@@ -144,6 +152,48 @@
       "minor": "New",
       "patch": "Fixes"
     }
+  },
+  "dateField": {
+    "open": "Open calendar",
+    "choose": "Choose a date",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "hour": "Hour",
+    "minute": "Minute",
+    "done": "Done"
+  },
+  "playerAdmin": {
+    "title": "Players",
+    "hint": "Players with matches keep their history when you delete them, and can be restored. Their graph lines end at the deletion date, which you can move back to their last game. Players without any matches are removed for good.",
+    "player": "Player",
+    "matches": "Matches",
+    "lastGame": "Last game",
+    "added": "Added",
+    "actions": "Actions",
+    "deletedOn": "Deleted on",
+    "search": "Search players",
+    "statusLabel": "Which players to show",
+    "status": {
+      "all": "All",
+      "active": "Active",
+      "deleted": "Deleted"
+    },
+    "noneMatch": "No players match.",
+    "editDate": "Change the deletion date of {{name}}",
+    "dateLabel": "Deletion date of {{name}}",
+    "saveDate": "Save date",
+    "cancelDate": "Cancel",
+    "afterLastGame": "Day after last game",
+    "dateInvalid": "That isn't a valid date. Please use {{format}}.",
+    "dateBeforeLastGame": "{{name}} played their last game on {{date}}. Please pick that day or a later one.",
+    "dateInFuture": "The date can't be in the future.",
+    "delete": "Delete",
+    "restore": "Restore",
+    "deleteLabel": "Delete {{name}}",
+    "restoreLabel": "Restore {{name}}",
+    "confirmDelete": "Delete {{name}}?\n\nTheir matches and past seasons stay, but they can't be picked for new matches and leave the all-time leaderboard. You can restore them here.",
+    "confirmRemove": "Delete {{name}} for good?\n\nThey have no matches, so nothing is kept. This can't be undone.",
+    "error": "Something went wrong. Please try again."
   },
   "bannerAdmin": {
     "title": "Message Banner",
@@ -248,6 +298,8 @@
     "perDate": "Per Date",
     "perGame": "Per Game",
     "eloWinrateOverTime": "ELO & Winrate Over Time",
+    "deleted": "Deleted",
+    "deletedOn": "Deleted on {{date}}",
     "eloRating": "ELO Rating",
     "winratePct": "Winrate %",
     "gamesByWeekday": "Games by Weekday",
@@ -568,6 +620,7 @@
     "losestreak": "Losestreak",
     "perDate": "Per Date",
     "perGame": "Per Game",
+    "hideDeleted": "Hide deleted players",
     "hintTapLine": "Tap a line to highlight",
     "hintBump": "Hover a line or dot to highlight · click a name to view player",
     "hintElo": "Hover a line to highlight · click a name to view player",
@@ -667,6 +720,11 @@
     "creating": "Creating...",
     "create": "Create",
     "createError": "Failed to create player",
+    "nameTaken": "There's already a player called {{name}}.",
+    "nameDeleted": "{{name}} was deleted on {{date}}. Ask an admin to restore them, or pick another name.",
+    "nameDeletedAdmin": "{{name}} was deleted on {{date}}. Restore them, or pick another name.",
+    "restore": "Restore {{name}}",
+    "restoreError": "Failed to restore player",
     "selectPlayer": "-- Select player --"
   },
   "relationshipGraph": {

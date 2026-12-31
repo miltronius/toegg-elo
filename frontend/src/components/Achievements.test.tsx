@@ -30,6 +30,7 @@ const player: Player = {
   created_at: "",
   anonymous_name: null,
   is_linked: false,
+  deleted_at: null,
 };
 
 const season = (id: string, number: number) =>

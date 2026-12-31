@@ -38,6 +38,7 @@ const player = (
   created_at: "2024-01-01T00:00:00Z",
   anonymous_name: null,
   is_linked: false,
+  deleted_at: null,
 });
 
 const PLAYERS: Player[] = [
@@ -421,6 +422,94 @@ describe("Leaderboard - all-time roster filter", () => {
     render(<Leaderboard players={QUALIFIED} history={NO_HISTORY} />);
     expect(screen.queryByTitle(RANKED_TITLE)).not.toBeInTheDocument();
     expect(screen.getAllByRole("columnheader")).toHaveLength(4);
+  });
+});
+
+describe("Leaderboard - a deleted player", () => {
+  const gone = { ...player("g", "Gus", 1600, 3, 1), deleted_at: "2026-12-02T18:00:00Z" };
+  const field = [...PLAYERS, gone];
+  const match = (player_id: string, match_id: string, created_at: string): EloHistory => ({
+    id: `${match_id}-${player_id}`,
+    player_id,
+    match_id,
+    season_id: CURRENT.id,
+    elo_before: 1500,
+    elo_after: 1510,
+    elo_change: 10,
+    won: true,
+    created_at,
+  });
+  const history = [match("g", "m1", "2026-12-01T12:00:00Z"), match("aaa", "m2", "2026-12-03T12:00:00Z")];
+
+  it("is off the all-time table, and the ranks close up", () => {
+    render(<Leaderboard players={field} history={history} />);
+    expect(screen.queryByText("Gus")).not.toBeInTheDocument();
+    expect(screen.getByText("Bob").closest("tr")).toHaveTextContent("#2");
+  });
+
+  it("stays on the season's table", () => {
+    renderSeason(field);
+    expect(screen.getByText("Gus").closest("tr")).toHaveTextContent("#2");
+  });
+
+  const hideDeleted = () => screen.getByRole("checkbox", { name: "Hide deleted players" });
+
+  it("is hidden from the graphs, until the admin shows them", async () => {
+    render(<Leaderboard players={field} history={history} />);
+    await userEvent.click(screen.getByRole("button", { name: /ELO Chart/ }));
+    expect(hideDeleted()).toBeChecked();
+    expect(screen.queryByRole("button", { name: "Gus" })).not.toBeInTheDocument();
+    await userEvent.click(hideDeleted());
+    expect(screen.getByRole("button", { name: "Gus" })).toBeInTheDocument();
+    // The same choice holds on the other graph.
+    await userEvent.click(screen.getByRole("button", { name: /Bump Chart/ }));
+    expect(hideDeleted()).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Gus" })).toBeInTheDocument();
+    await userEvent.click(hideDeleted());
+    expect(screen.queryByRole("button", { name: "Gus" })).not.toBeInTheDocument();
+  });
+
+  it("is hidden from a season's graphs too, not its table", async () => {
+    render(
+      <Leaderboard
+        players={field}
+        history={history}
+        seasons={[CURRENT]}
+        selectedSeason={CURRENT}
+        playerSeasonStats={field.map((p) => pss(p.id, CURRENT.id, p.current_elo, p.wins, p.losses))}
+      />,
+    );
+    expect(screen.getByText("Gus")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Bump Chart/ }));
+    expect(hideDeleted()).toBeChecked();
+    expect(screen.queryByRole("button", { name: "Gus" })).not.toBeInTheDocument();
+    await userEvent.click(hideDeleted());
+    expect(screen.getByRole("button", { name: "Gus" })).toBeInTheDocument();
+  });
+
+  it("keeps everyone else's colour when it shows or hides them", async () => {
+    render(<Leaderboard players={field} history={history} />);
+    await userEvent.click(screen.getByRole("button", { name: /Bump Chart/ }));
+    const dotOf = (name: string) =>
+      (screen.getByRole("button", { name }).querySelector(".bump-legend-dot") as HTMLElement)
+        .style.background;
+    const before = dotOf("Alice");
+    await userEvent.click(hideDeleted());
+    expect(dotOf("Alice")).toBe(before);
+  });
+
+  it("leaves who hasn't played yet off the rank graph and its legend", async () => {
+    render(<Leaderboard players={field} history={history} />);
+    await userEvent.click(screen.getByRole("button", { name: /Bump Chart/ }));
+    expect(screen.getByRole("button", { name: "Alice" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Bob" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Carl" })).not.toBeInTheDocument();
+  });
+
+  it("only brings the switch along when someone was deleted", async () => {
+    render(<Leaderboard players={PLAYERS} history={history} />);
+    await userEvent.click(screen.getByRole("button", { name: /ELO Chart/ }));
+    expect(screen.queryByRole("checkbox", { name: "Hide deleted players" })).not.toBeInTheDocument();
   });
 });
 

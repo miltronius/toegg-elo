@@ -95,12 +95,20 @@
       "account_already_linked": "Dieses Konto ist bereits mit einem Spieler verknüpft.",
       "player_already_linked": "Dieser Spieler wurde bereits beansprucht.",
       "player_not_found": "Diesen Spieler gibt es nicht mehr.",
-      "not_linked": "Dieser Spieler ist mit keinem Konto verknüpft."
+      "not_linked": "Dieser Spieler ist mit keinem Konto verknüpft.",
+      "player_deleted": "Dieser Spieler wurde gelöscht.",
+      "player_has_matches": "Dieser Spieler hat gespielt, seit diese Liste geladen wurde. Bitte versuche es nochmals.",
+      "player_not_deleted": "Dieser Spieler ist nicht gelöscht.",
+      "deletion_date_invalid": "Dieses Datum geht nicht. Bitte wähle heute oder einen früheren Tag.",
+      "deletion_date_before_last_game": "Nach diesem Datum gibt es noch ein Spiel. Die Liste wurde aktualisiert - bitte wähle einen späteren Tag."
     }
   },
   "userManagement": {
     "loading": "Benutzer werden geladen...",
     "title": "Benutzerverwaltung",
+    "search": "Nach E-Mail oder Spieler suchen",
+    "allRoles": "Alle",
+    "noneMatch": "Keine passenden Benutzer.",
     "email": "E-Mail",
     "role": "Rolle",
     "joined": "Beigetreten",
@@ -144,6 +152,48 @@
       "minor": "Neu",
       "patch": "Fehlerbehebungen"
     }
+  },
+  "dateField": {
+    "open": "Kalender öffnen",
+    "choose": "Datum wählen",
+    "prevMonth": "Voriger Monat",
+    "nextMonth": "Nächster Monat",
+    "hour": "Stunde",
+    "minute": "Minute",
+    "done": "Fertig"
+  },
+  "playerAdmin": {
+    "title": "Spieler",
+    "hint": "Gelöschte Spieler mit Spielen behalten ihren Verlauf und können wiederhergestellt werden. Ihre Linien in den Grafiken enden am Löschdatum, das du bis zum letzten Spiel zurücksetzen kannst. Spieler ohne Spiele werden endgültig entfernt.",
+    "player": "Spieler",
+    "matches": "Spiele",
+    "lastGame": "Letztes Spiel",
+    "added": "Hinzugefügt",
+    "actions": "Aktionen",
+    "deletedOn": "Gelöscht am",
+    "search": "Spieler suchen",
+    "statusLabel": "Welche Spieler anzeigen",
+    "status": {
+      "all": "Alle",
+      "active": "Aktiv",
+      "deleted": "Gelöscht"
+    },
+    "noneMatch": "Keine passenden Spieler.",
+    "editDate": "Löschdatum von {{name}} ändern",
+    "dateLabel": "Löschdatum von {{name}}",
+    "saveDate": "Datum speichern",
+    "cancelDate": "Abbrechen",
+    "afterLastGame": "Tag nach dem letzten Spiel",
+    "dateInvalid": "Das ist kein gültiges Datum. Bitte verwende {{format}}.",
+    "dateBeforeLastGame": "{{name}} hat am {{date}} zuletzt gespielt. Bitte wähle diesen oder einen späteren Tag.",
+    "dateInFuture": "Das Datum darf nicht in der Zukunft liegen.",
+    "delete": "Löschen",
+    "restore": "Wiederherstellen",
+    "deleteLabel": "{{name}} löschen",
+    "restoreLabel": "{{name}} wiederherstellen",
+    "confirmDelete": "{{name}} löschen?\n\nSpiele und vergangene Saisons bleiben erhalten, aber der Spieler kann nicht mehr für neue Spiele ausgewählt werden und fehlt in der Gesamtrangliste. Du kannst ihn hier wiederherstellen.",
+    "confirmRemove": "{{name}} endgültig löschen?\n\nEs gibt keine Spiele mit diesem Spieler, also bleibt nichts erhalten. Das kann nicht rückgängig gemacht werden.",
+    "error": "Etwas ist schiefgelaufen. Bitte versuche es nochmals."
   },
   "bannerAdmin": {
     "title": "Laufschrift-Banner",
@@ -248,6 +298,8 @@
     "perDate": "Pro Datum",
     "perGame": "Pro Spiel",
     "eloWinrateOverTime": "ELO & Siegquote im Zeitverlauf",
+    "deleted": "Gelöscht",
+    "deletedOn": "Gelöscht am {{date}}",
     "eloRating": "ELO-Wertung",
     "winratePct": "Siegquote %",
     "gamesByWeekday": "Spiele nach Wochentag",
@@ -568,6 +620,7 @@
     "losestreak": "Niederlagenserie",
     "perDate": "Pro Datum",
     "perGame": "Pro Spiel",
+    "hideDeleted": "Gelöschte Spieler ausblenden",
     "hintTapLine": "Tippe auf eine Linie zum Hervorheben",
     "hintBump": "Bewege über eine Linie oder einen Punkt · klicke auf einen Namen für Spielerdetails",
     "hintElo": "Bewege über eine Linie zum Hervorheben · klicke auf einen Namen für Spielerdetails",
@@ -667,6 +720,11 @@
     "creating": "Wird erstellt...",
     "create": "Erstellen",
     "createError": "Spieler konnte nicht erstellt werden",
+    "nameTaken": "Es gibt bereits einen Spieler namens {{name}}.",
+    "nameDeleted": "{{name}} wurde am {{date}} gelöscht. Bitte einen Admin um die Wiederherstellung oder wähle einen anderen Namen.",
+    "nameDeletedAdmin": "{{name}} wurde am {{date}} gelöscht. Stelle den Spieler wieder her oder wähle einen anderen Namen.",
+    "restore": "{{name}} wiederherstellen",
+    "restoreError": "Spieler konnte nicht wiederhergestellt werden",
     "selectPlayer": "-- Spieler auswählen --"
   },
   "relationshipGraph": {

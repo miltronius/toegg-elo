@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   adminLinkPlayer,
@@ -12,12 +12,19 @@ import {
   type Profile,
   type Role,
 } from "../lib/supabase";
+import { activePlayers } from "../lib/deletedPlayers";
 import { linkErrorKey } from "../lib/playerLinking";
+import { comparePlayerNames } from "../lib/playerSearch";
+import { matchesSearch, type TableSort } from "../lib/tableSort";
+import { AdminCard } from "./AdminCard";
+import { FilterToggle, SortableTh, TableSearch } from "./AdminTable";
 import { PlayerAutocomplete } from "./PlayerAutocomplete";
 import { useAuth } from "../contexts/AuthContext";
 import { DATE_LOCALE } from "../lib/i18n";
 
+// In ascending order of rights, which is also how the Role column sorts.
 const ROLES: Role[] = ["viewer", "user", "admin"];
+type SortKey = "email" | "role" | "player" | "joined";
 
 export function UserManagement({
   players,
@@ -30,7 +37,7 @@ export function UserManagement({
 }) {
   const { t } = useTranslation();
   const { user, refreshMyPlayer } = useAuth();
-  const [links, setLinks] = useState<PlayerAccount[]>([]);
+  const [allLinks, setLinks] = useState<PlayerAccount[]>([]);
   // Profile currently choosing a player (Link or Change), or null.
   const [picking, setPicking] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
@@ -38,6 +45,9 @@ export function UserManagement({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<Role | "all">("all");
+  const [sort, setSort] = useState<TableSort<SortKey>>({ key: "joined", dir: "asc" });
   const [recomputing, setRecomputing] = useState(false);
   const [recomputeMsg, setRecomputeMsg] = useState<string | null>(null);
 
@@ -65,8 +75,31 @@ export function UserManagement({
     }
   };
 
-  const playerById = new Map(players.map((p) => [p.id, p]));
+  const playerById = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
+  // Read once, so a player removed for good since then still has theirs in it.
+  const links = allLinks.filter((l) => playerById.has(l.player_id));
   const linkedPlayerIds = links.map((l) => l.player_id);
+
+  const rows = useMemo(() => {
+    const playerOf = new Map(allLinks.map((l) => [l.user_id, playerById.get(l.player_id)]));
+    const byEmail = (a: Profile, b: Profile) => a.email.localeCompare(b.email, DATE_LOCALE);
+    const compare: Record<SortKey, (a: Profile, b: Profile) => number> = {
+      email: byEmail,
+      role: (a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role),
+      player: (a, b) => {
+        const [pa, pb] = [playerOf.get(a.id), playerOf.get(b.id)];
+        return pa && pb ? comparePlayerNames(pa, pb) : 0;
+      },
+      joined: (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at),
+    };
+    const sign = sort.dir === "asc" ? 1 : -1;
+    // Sorted by player, the accounts without one come last either way.
+    const last = (p: Profile) => Number(sort.key === "player" && !playerOf.get(p.id));
+    return profiles
+      .filter((p) => roleFilter === "all" || p.role === roleFilter)
+      .filter((p) => matchesSearch(search, [p.email, playerOf.get(p.id)?.name]))
+      .sort((a, b) => last(a) - last(b) || sign * compare[sort.key](a, b) || byEmail(a, b));
+  }, [profiles, allLinks, playerById, search, roleFilter, sort]);
 
   const afterLinkChange = async (profileId: string) => {
     try {
@@ -120,35 +153,41 @@ export function UserManagement({
     }
   };
 
+  // Who on the left, buttons flush right, so they line up whatever the names.
+  const playerCell = (who: ReactNode, buttons: ReactNode) => (
+    <div className="flex items-center justify-between gap-3">
+      {who}
+      <span className="flex items-center gap-2">{buttons}</span>
+    </div>
+  );
+
   const renderPlayerCell = (profile: Profile) => {
     const link = links.find((l) => l.user_id === profile.id);
     const busy = saving === profile.id;
     if (picking === profile.id) {
-      return (
-        <div className="flex items-center gap-2">
-          <PlayerAutocomplete
-            compact
-            players={players}
-            value=""
-            excludeIds={linkedPlayerIds}
-            placeholder={t("userManagement.pickPlayer")}
-            onChange={(id) => handleLink(profile, id)}
-            disabled={busy}
-          />
-          <button
-            className="btn-small btn-cancel"
-            onClick={() => setPicking(null)}
-            disabled={busy}
-          >
-            ✕
-          </button>
-        </div>
+      return playerCell(
+        <PlayerAutocomplete
+          compact
+          players={activePlayers(players)}
+          value=""
+          excludeIds={linkedPlayerIds}
+          placeholder={t("userManagement.pickPlayer")}
+          onChange={(id) => handleLink(profile, id)}
+          disabled={busy}
+        />,
+        <button
+          className="btn-small btn-cancel"
+          onClick={() => setPicking(null)}
+          disabled={busy}
+        >
+          ✕
+        </button>,
       );
     }
     if (link) {
-      return (
-        <div className="flex items-center gap-2">
-          <span>🪪 {playerById.get(link.player_id)?.name ?? "?"}</span>
+      return playerCell(
+        <span>🪪 {playerById.get(link.player_id)?.name ?? "?"}</span>,
+        <>
           <button
             className="btn-small"
             onClick={() => setPicking(profile.id)}
@@ -163,7 +202,7 @@ export function UserManagement({
           >
             {t("userManagement.unlink")}
           </button>
-        </div>
+        </>,
       );
     }
     if (profile.role === "viewer") {
@@ -173,14 +212,17 @@ export function UserManagement({
         </span>
       );
     }
-    return (
+    return playerCell(
+      <span aria-hidden="true" className="text-text-light">
+        –
+      </span>,
       <button
         className="btn-small"
         onClick={() => setPicking(profile.id)}
         disabled={busy}
       >
         {t("userManagement.link")}
-      </button>
+      </button>,
     );
   };
 
@@ -202,37 +244,69 @@ export function UserManagement({
     }
   };
 
-  if (loading) return <div className="text-center p-8 text-text-light">{t("userManagement.loading")}</div>;
-  if (error) return <div className="bg-error-light text-error px-4 py-3 rounded-md text-sm border-l-4 border-error">{error}</div>;
+  const title = t("userManagement.title");
+  if (loading || error) {
+    return (
+      <AdminCard id="users" title={title}>
+        {loading ? (
+          <div className="text-center p-8 text-text-light">{t("userManagement.loading")}</div>
+        ) : (
+          <div className="bg-error-light text-error px-4 py-3 rounded-md text-sm border-l-4 border-error">
+            {error}
+          </div>
+        )}
+      </AdminCard>
+    );
+  }
+  const th = { sort, onSort: setSort };
 
   return (
-    <div className="card">
-      <h2>{t("userManagement.title")}</h2>
+    <AdminCard id="users" title={title}>
       {linkError && (
         <div
           role="alert"
-          className="bg-error-light text-error px-4 py-3 rounded-md text-sm border-l-4 border-error mt-4"
+          className="bg-error-light text-error px-4 py-3 rounded-md text-sm border-l-4 border-error"
         >
           {linkError}
         </div>
       )}
-      <table className="w-full border-collapse mt-4 text-[0.9rem]">
+      <div className="admin-table-filters">
+        <TableSearch value={search} onChange={setSearch} label={t("userManagement.search")} />
+        <FilterToggle
+          label={t("userManagement.role")}
+          options={[
+            { value: "all", label: t("userManagement.allRoles") },
+            ...ROLES.map((r) => ({ value: r, label: t(`userManagement.roles.${r}`) })),
+          ]}
+          value={roleFilter}
+          onChange={setRoleFilter}
+        />
+      </div>
+      <table className="admin-table">
         <thead>
           <tr>
-            <th className="text-left px-3 py-2.5 border-b-2 border-border text-text-light font-semibold">{t("userManagement.email")}</th>
-            <th className="text-left px-3 py-2.5 border-b-2 border-border text-text-light font-semibold">{t("userManagement.role")}</th>
-            <th className="text-left px-3 py-2.5 border-b-2 border-border text-text-light font-semibold">{t("userManagement.player")}</th>
-            <th className="text-left px-3 py-2.5 border-b-2 border-border text-text-light font-semibold">{t("userManagement.joined")}</th>
+            <SortableTh sortKey="email" {...th}>
+              {t("userManagement.email")}
+            </SortableTh>
+            <SortableTh sortKey="role" firstDir="desc" {...th}>
+              {t("userManagement.role")}
+            </SortableTh>
+            <SortableTh sortKey="player" {...th}>
+              {t("userManagement.player")}
+            </SortableTh>
+            <SortableTh sortKey="joined" firstDir="desc" {...th}>
+              {t("userManagement.joined")}
+            </SortableTh>
           </tr>
         </thead>
         <tbody>
-          {profiles.map((profile) => (
+          {rows.map((profile) => (
             <tr key={profile.id} className={profile.id === user?.id ? "bg-bg-light" : ""}>
-              <td className="px-3 py-2.5 border-b border-border-light">
+              <td>
                 {profile.email}
                 {profile.id === user?.id && <span className="text-text-light text-[0.8rem]">{t("userManagement.you")}</span>}
               </td>
-              <td className="px-3 py-2.5 border-b border-border-light">
+              <td>
                 <select
                   value={profile.role}
                   onChange={(e) => handleRoleChange(profile.id, e.target.value as Role)}
@@ -245,16 +319,19 @@ export function UserManagement({
                 </select>
                 {saving === profile.id && <span className="text-text-light text-[0.8rem] ml-2">{t("userManagement.saving")}</span>}
               </td>
-              <td className="px-3 py-2.5 border-b border-border-light">
+              <td>
                 {renderPlayerCell(profile)}
               </td>
-              <td className="px-3 py-2.5 border-b border-border-light text-text-light">
+              <td className="text-text-light">
                 {new Date(profile.created_at).toLocaleDateString(DATE_LOCALE, { day: "2-digit", month: "2-digit", year: "numeric" })}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      {rows.length === 0 && (
+        <p className="text-text-light text-[0.85rem] mt-4">{t("userManagement.noneMatch")}</p>
+      )}
 
       <div className="mt-6 pt-4 border-t border-border-light">
         <h3 className="font-semibold">{t("userManagement.achievements")}</h3>
@@ -275,6 +352,6 @@ export function UserManagement({
           )}
         </div>
       </div>
-    </div>
+    </AdminCard>
   );
 }

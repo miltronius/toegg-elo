@@ -275,6 +275,276 @@ body {
   }
 }
 
+/* Admin tab cards: collapsible by their heading. */
+.nav-section + .nav-section > .admin-card {
+  margin-top: 1.5rem;
+}
+.admin-card-summary > h2 {
+  display: inline;
+  margin: 0;
+}
+.admin-card[open] > .admin-card-summary {
+  margin-bottom: 0.75rem;
+}
+.admin-card > .admin-card-summary {
+  align-items: center;
+}
+.admin-card > .admin-card-summary::before {
+  width: 0.7em;
+  font-size: 1.5rem;
+  line-height: 1;
+  text-align: center;
+}
+
+/* Admin tab tables */
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.admin-table th {
+  text-align: left;
+  padding: 0.625rem 0.75rem;
+  border-bottom: 2px solid var(--color-border);
+  color: var(--color-text-light);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.admin-table td {
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid var(--color-border-light);
+}
+@media (max-width: 640px) {
+  .admin-table {
+    font-size: 0.8rem;
+  }
+  .admin-table th,
+  .admin-table td {
+    padding: 0.5rem 0.3rem;
+  }
+}
+/* Role names are stored and shown in lower case elsewhere. */
+.admin-table-filters .lb-toggle-btn {
+  text-transform: capitalize;
+}
+.admin-table-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0 0.5rem;
+}
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.sort-btn:hover,
+.admin-table th[aria-sort] .sort-btn {
+  color: var(--color-text);
+}
+.table-search,
+.date-field--compact input {
+  height: var(--control-h);
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--card-bg);
+  color: var(--color-text);
+  font-size: 0.8rem;
+  font-family: inherit;
+}
+.table-search {
+  width: 15rem;
+  max-width: 100%;
+}
+.table-search:focus,
+.date-field--compact input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+/* The date reads as text that can be edited, not as another action button. */
+.admin-date-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.admin-date-btn:hover:not(:disabled) {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+/* Options above a Leaderboard graph: Per date/Per game, Hide deleted players. */
+.chart-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 12px;
+}
+.chart-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--color-text-light);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.chart-option input {
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+/* ── Date fields (DateField.tsx) ─────────────────────────────────── */
+.date-field {
+  position: relative;
+}
+.date-field input,
+.form-group .date-field input {
+  padding-right: 2.5rem;
+}
+.date-field--compact {
+  width: 8rem;
+}
+.date-field--compact input {
+  width: 100%;
+  padding-right: 2rem;
+}
+.date-field-toggle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 2.5rem;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.date-field--compact .date-field-toggle {
+  width: 2rem;
+  font-size: 0.85rem;
+}
+.date-field-toggle:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.date-field-toggle:focus-visible,
+.date-nav:focus-visible,
+.date-day:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+/* Portalled to <body> and placed by DateField, above every dialog. */
+.date-popover {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1200;
+  width: 17rem;
+  max-width: calc(100vw - 1rem);
+  padding: 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--card-bg);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+}
+.date-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+.date-nav {
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: 0.375rem;
+  background: none;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+.date-weekday {
+  padding: 0.25rem 0;
+  color: var(--color-text-light);
+  font-size: 0.7rem;
+  text-align: center;
+}
+.date-day {
+  height: 2rem;
+  border: none;
+  border-radius: 0.375rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.date-day.is-other-month {
+  color: var(--color-text-light);
+}
+.date-day[aria-current="date"] {
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+.date-day:hover:not(:disabled),
+.date-nav:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+}
+.date-day[aria-pressed="true"],
+.date-day[aria-pressed="true"]:hover {
+  background: var(--color-primary-dark);
+  color: white;
+  font-weight: 600;
+}
+.date-day:disabled,
+.date-nav:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+.date-time {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+.date-time select {
+  height: var(--control-h);
+  padding: 0 0.4rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--card-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+.date-time .btn-small {
+  margin-left: auto;
+}
+.date-shortcut {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  margin-top: 0.5rem;
+}
+
 /* ── Form groups ─────────────────────────────────────────────────── */
 .form-group {
   margin-bottom: 1rem;
@@ -460,6 +730,12 @@ body {
 .streak-badge.you {
   background: rgba(59, 130, 246, 0.12);
   color: var(--color-primary-dark);
+}
+/* A deleted player (PlayerDetail): a status, so a solid grey rather than a tint. */
+.streak-badge.deleted {
+  background: #4b5563;
+  color: #ffffff;
+  cursor: help;
 }
 /* "This is me" in PlayerDetail: the one call to action on the page, so a
    bold button that stands apart from the plain .btn-small edit controls. */
@@ -3037,7 +3313,8 @@ td.winrate {
   margin-top: 1.25rem;
   padding-top: 1.25rem;
 }
-.season-schedule-summary {
+.season-schedule-summary,
+.admin-card-summary {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
@@ -3046,21 +3323,25 @@ td.winrate {
   list-style: none;
   user-select: none;
 }
-.season-schedule-summary::-webkit-details-marker {
+.season-schedule-summary::-webkit-details-marker,
+.admin-card-summary::-webkit-details-marker {
   display: none;
 }
 /* Our own chevron, so it lines up with the title and turns when opened. */
-.season-schedule-summary::before {
+.season-schedule-summary::before,
+.admin-card-summary::before {
   content: "▸";
   display: inline-block;
   width: 1em;
   color: var(--color-text-light);
   transition: transform 0.15s ease;
 }
-.season-schedule-admin[open] > .season-schedule-summary::before {
+.season-schedule-admin[open] > .season-schedule-summary::before,
+.admin-card[open] > .admin-card-summary::before {
   transform: rotate(90deg);
 }
-.season-schedule-summary:focus-visible {
+.season-schedule-summary:focus-visible,
+.admin-card-summary:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
   border-radius: 4px;
@@ -3099,7 +3380,8 @@ td.winrate {
   margin-bottom: 0.75rem;
 }
 @media (prefers-reduced-motion: reduce) {
-  .season-schedule-summary::before {
+  .season-schedule-summary::before,
+  .admin-card-summary::before {
     transition: none;
   }
 }
@@ -3520,6 +3802,9 @@ td.winrate {
 [data-theme="dark"] .streak-badge.you {
   color: #93c5fd;
 }
+[data-theme="dark"] .streak-badge.deleted {
+  background: #6b7280;
+}
 /* The tab bar; not the list of contents, which sits on the page background. */
 [data-theme="dark"] header,
 [data-theme="dark"] nav:not(.section-nav) {
@@ -3801,6 +4086,9 @@ td.winrate {
 }
 
 [data-theme="win95"] .form-group input,
+[data-theme="win95"] .table-search,
+[data-theme="win95"] .date-field input,
+[data-theme="win95"] .date-time select,
 [data-theme="win95"] .form-group select {
   background: #ffffff;
   border-radius: 0;
@@ -3811,12 +4099,28 @@ td.winrate {
     inset 1px 1px 0 1px #000000;
 }
 [data-theme="win95"] .form-group input:focus,
+[data-theme="win95"] .table-search:focus,
+[data-theme="win95"] .date-field input:focus,
+[data-theme="win95"] .date-time select:focus,
 [data-theme="win95"] .form-group select:focus {
   box-shadow:
     inset 1px 1px 0 0 #868a8e,
     inset -0.5px -0.5px 0 0.5px #ffffff,
     inset 1px 1px 0 1px #000000;
   border-color: transparent;
+}
+
+[data-theme="win95"] .date-popover {
+  border: none;
+  border-radius: 0;
+  box-shadow:
+    inset 0.5px 0.5px 0px 0.5px #ffffff,
+    inset 0 0 0 1px #868a8e,
+    2px 2px 0 0px #000000;
+}
+[data-theme="win95"] .date-day,
+[data-theme="win95"] .date-nav {
+  border-radius: 0;
 }
 
 [data-theme="win95"] .lb-toggle {

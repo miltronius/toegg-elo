@@ -26,7 +26,9 @@ import {
 } from "../lib/supabase";
 import { generateAnonymousName } from "../lib/anonymousNames";
 import { didLose, didWin } from "../lib/eloHistory";
+import { chartTooltipStyle } from "../lib/colors";
 import { DATE_LOCALE } from "../lib/i18n";
+import { toSwissDate } from "../lib/swissDate";
 import {
   computeTeammateCounts,
   buildAchievementStatuses,
@@ -274,19 +276,6 @@ export function PlayerDetail({
     [rawHistory, selectedSeason],
   );
 
-  // Recharts tooltips render a hardcoded white box; drive their colors from the
-  // theme CSS variables so they stay legible in dark mode. --tooltip-bg and
-  // --color-text are both theme-aware (defined per theme in App.css).
-  const tooltipStyle = {
-    contentStyle: {
-      background: "var(--tooltip-bg)",
-      border: "1px solid var(--bump-grid)",
-      borderRadius: 8,
-      color: "var(--color-text)",
-    },
-    labelStyle: { color: "var(--color-text)" },
-  };
-
   const effectiveStats = useMemo(() => {
     if (!selectedSeason)
       return {
@@ -454,6 +443,16 @@ export function PlayerDetail({
                 isLinked={player.is_linked}
                 isMe={player.id === me.myPlayerId}
               />
+              {player.deleted_at && (
+                <span
+                  className="streak-badge deleted"
+                  title={t("playerDetail.deletedOn", {
+                    date: toSwissDate(new Date(player.deleted_at)),
+                  })}
+                >
+                  {t("playerDetail.deleted")}
+                </span>
+              )}
               {currentStreak > 0 && (
                 <span
                   className="streak-badge"
@@ -717,7 +716,7 @@ export function PlayerDetail({
                         tickFormatter={(v) => `${v}%`}
                       />
                       <Tooltip
-                        {...tooltipStyle}
+                        {...chartTooltipStyle}
                         formatter={(value, name) =>
                           name === winrateLabel
                             ? `${(value as number).toFixed(1)}%`
@@ -783,7 +782,7 @@ export function PlayerDetail({
                         tickFormatter={(v) => `${v}%`}
                       />
                       <Tooltip
-                        {...tooltipStyle}
+                        {...chartTooltipStyle}
                         formatter={(value, name) =>
                           name === winrateLabel
                             ? [

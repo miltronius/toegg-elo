@@ -41,6 +41,7 @@ import { Leaderboard } from "./components/Leaderboard";
 import { MatchHistory } from "./components/MatchHistory";
 import { PlayerDetail } from "./components/PlayerDetail";
 import { UserManagement } from "./components/UserManagement";
+import { PlayerAdmin } from "./components/PlayerAdmin";
 import { BannerAdmin } from "./components/BannerAdmin";
 import { SeasonOptionsAdmin } from "./components/SeasonOptionsAdmin";
 import { SectionNav } from "./components/SectionNav";
@@ -56,6 +57,7 @@ import { SeasonDialog } from "./components/SeasonDialog";
 import { AwardVoteNudge } from "./components/AwardVoteNudge";
 import { AwardBallotDialog } from "./components/AwardBallotDialog";
 import { ballotAccess, isFirstPick } from "./lib/seasonAwards";
+import { statsOfActivePlayers } from "./lib/deletedPlayers";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { LanguageSwitcher } from "./components/LanguageSwitcher";
 import { Win95Shell } from "./components/Win95Shell";
@@ -155,6 +157,7 @@ const EMPTY_AWARD_VOTES: AwardVote[] = [];
 // card's own heading key.
 const ADMIN_SECTIONS = [
   { id: "admin-users", labelKey: "userManagement.title" },
+  { id: "admin-players", labelKey: "playerAdmin.title" },
   { id: "admin-seasons", labelKey: "seasonDialog.seasonOptionsTitle" },
   { id: "admin-banners", labelKey: "bannerAdmin.title" },
 ] as const;
@@ -373,7 +376,7 @@ function App() {
     <AwardVoteNudge
       seasons={seasons}
       votes={awardVotes}
-      seasonStats={allPlayerSeasonStats}
+      seasonStats={statsOfActivePlayers(allPlayerSeasonStats, players)}
       turnout={awardTurnout}
       onOpenBallot={setBallotSeasonId}
     />
@@ -644,6 +647,9 @@ function App() {
                   onRecomputed={refresh}
                   onLinksChanged={refresh}
                 />
+              </section>
+              <section id="admin-players" tabIndex={-1} className="nav-section">
+                <PlayerAdmin players={players} matches={matches} onChanged={refresh} />
               </section>
               <section id="admin-seasons" tabIndex={-1} className="nav-section">
                 <SeasonOptionsAdmin seasons={seasons} onChanged={refresh} />

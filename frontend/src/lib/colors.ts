@@ -15,6 +15,19 @@ export const colors = {
   neutral: "#aaaaaa",
 } as const;
 
+// What every Recharts <Tooltip> is spread with. Left alone it's white whatever
+// the theme. Line names keep their own colours.
+export const chartTooltipStyle = {
+  contentStyle: {
+    background: "var(--tooltip-bg)",
+    border: "1px solid var(--bump-grid)",
+    borderRadius: 8,
+    color: "var(--color-text)",
+    fontSize: 12,
+  },
+  labelStyle: { color: "var(--color-text)" },
+} as const;
+
 // Stable hue in [0, 360) derived from an arbitrary seed string.
 export function hashHue(seed: string): number {
   let hash = 0;
