@@ -1,4 +1,11 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+  useMemo,
+  type CSSProperties,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   LineChart,
@@ -1092,12 +1099,14 @@ function ChartPlayerList({
           <button
             type="button"
             className={`bump-legend-btn${
-              highlighted && highlighted !== p.id ? " is-dimmed" : ""
+              !highlighted
+                ? ""
+                : highlighted === p.id
+                  ? " is-highlighted"
+                  : " is-dimmed"
             }`}
             aria-pressed={pinned === p.id}
-            style={{
-              borderColor: highlighted === p.id ? colorOf(p.id) : undefined,
-            }}
+            style={{ "--player-color": colorOf(p.id) } as CSSProperties}
             // Not on touch: a tap would count as a hover that never ends, and
             // the second tap couldn't clear the highlight.
             onPointerEnter={(e) => e.pointerType !== "touch" && onHover(p.id)}
@@ -1109,6 +1118,9 @@ function ChartPlayerList({
               style={{ background: colorOf(p.id) }}
             />
             <span className="bump-legend-name">{p.name}</span>
+            <span className="bump-legend-elo" aria-hidden="true">
+              {p.current_elo}
+            </span>
           </button>
         </li>
       ))}
