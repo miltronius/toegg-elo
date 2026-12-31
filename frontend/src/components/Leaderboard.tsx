@@ -315,7 +315,7 @@ export function Leaderboard({
         isSeasonView,
         DATE_LOCALE,
         // Where the graph ends: when the season did, or now.
-        selectedSeason?.ended_at ?? new Date().toISOString(),
+        selectedSeason?.ended_at ?? null,
       ),
     [chartPlayers, effectiveHistory, isSeasonView, selectedSeason],
   );

@@ -53,7 +53,12 @@ export function PlayerAdmin({ players, matches, onChanged }: PlayerAdminProps) {
   const { myPlayerId, refreshMyPlayer } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<{ playerId: string; text: string } | null>(null);
-  const [editing, setEditing] = useState<{ playerId: string; text: string } | null>(null);
+  const [editing, setEditing] = useState<{
+    playerId: string;
+    text: string;
+    /** When the field was opened: today, the latest day it offers. */
+    openedAt: number;
+  } | null>(null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<Status>("all");
   const [sort, setSort] = useState<TableSort<SortKey>>({ key: "name", dir: "asc" });
@@ -164,7 +169,7 @@ export function PlayerAdmin({ players, matches, onChanged }: PlayerAdminProps) {
           title={t("playerAdmin.editDate", { name: player.name })}
           onClick={() => {
             setError(null);
-            setEditing({ playerId: player.id, text: date });
+            setEditing({ playerId: player.id, text: date, openedAt: Date.now() });
           }}
         >
           {date} <span aria-hidden="true">✎</span>
@@ -189,15 +194,15 @@ export function PlayerAdmin({ players, matches, onChanged }: PlayerAdminProps) {
           defaultOpen
           label={t("playerAdmin.dateLabel", { name: player.name })}
           value={editing.text}
-          onChange={(text) => setEditing({ playerId: player.id, text })}
+          onChange={(text) => setEditing({ ...editing, text })}
           min={lastGame ? new Date(lastGame) : undefined}
-          max={new Date()}
+          max={new Date(editing.openedAt)}
           shortcuts={
             lastGame
               ? [
                   {
                     label: t("playerAdmin.afterLastGame"),
-                    date: dayAfterLastGame(lastGame, Date.now()),
+                    date: dayAfterLastGame(lastGame, editing.openedAt),
                   },
                 ]
               : []
