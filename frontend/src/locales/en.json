@@ -623,9 +623,11 @@
     "perDate": "Per Date",
     "perGame": "Per Game",
     "hideDeleted": "Hide deleted players",
-    "hintTapLine": "Tap a line to highlight",
-    "hintBump": "Hover a line or dot to highlight · click a name to view player",
-    "hintElo": "Hover a line to highlight · click a name to view player",
+    "chartPlayers": "Players",
+    "showDetails": "Show details for {{name}}",
+    "hintTapLine": "Tap a player or a line to highlight",
+    "hintBump": "Hover a line or dot, or click a player in the list, to highlight · click a name in the graph to view player",
+    "hintElo": "Hover a line, or click a player in the list, to highlight · click a name in the graph to view player",
     "tooltipStats": "ELO {{elo}} · Rank #{{rank}} · M{{match}}"
   },
   "seasonDialog": {

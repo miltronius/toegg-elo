@@ -163,7 +163,7 @@ export function buildEloProgressionData(
 /**
  * The Elo graph per day. A deleted player's deletion day gets a point of its
  * own, where their line ends. A deletion after the last match also brings the
- * end of the scope (`scopeEndsAt`: now, or when the season ended) along - or
+ * end of the scope (`scopeEnd`: when the season ended, null = now) along - or
  * every line would end on the same last day and the deletion wouldn't show.
  */
 export function buildEloProgressionDataByDate(
@@ -171,7 +171,7 @@ export function buildEloProgressionDataByDate(
   history: EloHistory[],
   isSeasonView = false,
   locale = "en",
-  scopeEndsAt?: string,
+  scopeEnd?: string | null,
 ): Record<string, number | string>[] {
   if (!history.length) return [];
   const sorted = chronological(history);
@@ -201,6 +201,7 @@ export function buildEloProgressionDataByDate(
 
   const first = Date.parse(sorted[0].created_at);
   const last = Date.parse(sorted[sorted.length - 1].created_at);
+  const scopeEndsAt = scopeEnd === null ? new Date().toISOString() : scopeEnd;
   const end = scopeEndsAt ? Date.parse(scopeEndsAt) : Infinity;
   const played = new Set(sorted.map((h) => h.player_id));
   let afterLast = false;

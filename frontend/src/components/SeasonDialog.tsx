@@ -61,6 +61,8 @@ export function SeasonDialog({
     DEFAULT_PARTNER_WEIGHT,
   );
   const [newPlannedEnd, setNewPlannedEnd] = useState("");
+  // Only limits what the calendar offers; saving checks against the clock.
+  const [today] = useState(() => new Date());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -343,7 +345,7 @@ export function SeasonDialog({
                     id="season-planned-end-new"
                     withTime
                     defaultTime="23:59"
-                    min={new Date()}
+                    min={today}
                     value={newPlannedEnd}
                     onChange={setNewPlannedEnd}
                     disabled={loading}

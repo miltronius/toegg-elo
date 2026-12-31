@@ -72,6 +72,7 @@ export function DateField({
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
+  const [today, setToday] = useState(() => new Date());
   // Set when the focus should follow to the calendar's current day.
   const focusDay = useRef(defaultOpen);
 
@@ -96,6 +97,7 @@ export function DateField({
     focusDay.current = withFocus;
     // A new Date even when already open, so the effect that moves the focus runs.
     setCurrent(open ? new Date(current) : startDay());
+    setToday(new Date());
     setOpen(true);
   };
   const close = () => {
@@ -194,7 +196,6 @@ export function DateField({
   const monthDays = days.filter(inMonth);
   const format = (day: Date, options: Intl.DateTimeFormatOptions) =>
     day.toLocaleDateString(i18n.language, options);
-  const today = new Date();
   const [hour, minute] = time.split(":");
   const minutes = MINUTES.includes(minute) ? MINUTES : [...MINUTES, minute].sort();
 

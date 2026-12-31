@@ -1054,11 +1054,40 @@ td.winrate {
   padding-top: 4px;
   width: 100%;
 }
-.bump-legend {
+/* A graph with its players listed beside it; above it, wrapping, where the
+   graph needs the full width. */
+.chart-with-players {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
+  align-items: flex-start;
+  gap: 16px;
+}
+.chart-area {
+  flex: 1;
+  min-width: 0;
+}
+.chart-players {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  max-width: 14rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (max-width: 900px) {
+  .chart-with-players {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .chart-area {
+    flex: none;
+  }
+  .chart-players {
+    flex-flow: row wrap;
+    gap: 6px;
+    width: auto;
+  }
 }
 .bump-legend-btn {
   display: flex;
@@ -1078,6 +1107,18 @@ td.winrate {
     color 0.18s;
   font-family: inherit;
 }
+.bump-legend-btn.is-dimmed {
+  opacity: 0.55;
+}
+.bump-legend-btn.is-highlighted {
+  border-color: var(--player-color);
+  color: var(--color-text);
+}
+.bump-legend-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .bump-legend-btn:hover {
   color: var(--color-text);
   border-color: var(--color-text-light);
@@ -1088,6 +1129,83 @@ td.winrate {
   border-radius: 50%;
   flex-shrink: 0;
   display: inline-block;
+}
+.chart-players li {
+  position: relative;
+}
+/* A player's details icon, over the right end of their row. It shows on hover
+   and for the picked player, so the list isn't a column of icons. */
+.chart-player-details {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 7px;
+  background: none;
+  border: none;
+  color: var(--color-text-light);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+}
+.chart-players li:hover .chart-player-details,
+.chart-player-details:focus-visible,
+[aria-pressed="true"] + .chart-player-details {
+  opacity: 1;
+  pointer-events: auto;
+}
+.chart-player-details:hover {
+  color: var(--color-text);
+}
+.has-details .bump-legend-btn[aria-pressed="true"] {
+  padding-right: 28px;
+}
+.bump-legend-elo,
+.bump-legend-rank {
+  display: none;
+}
+/* Beside the graph it's a plain list with the ratings; the boxes are only for
+   the chips above it. The highlighted player's row is tinted in their colour. */
+@media (min-width: 901px) {
+  .chart-players .bump-legend-btn {
+    width: 100%;
+    gap: 8px;
+    padding: 4px 8px;
+    background: none;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+  .chart-players .bump-legend-btn:hover,
+  .chart-players .bump-legend-btn.is-highlighted {
+    background: color-mix(in srgb, var(--player-color) 16%, transparent);
+  }
+  .chart-players .bump-legend-btn[aria-pressed="true"] {
+    box-shadow: inset 3px 0 0 var(--player-color);
+    font-weight: 700;
+  }
+  .chart-players .has-details .bump-legend-btn {
+    padding-right: 28px;
+  }
+  .bump-legend-rank {
+    display: inline;
+    min-width: 1.6rem;
+    text-align: right;
+    font-size: 0.72rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  .bump-legend-elo {
+    display: inline;
+    margin-left: auto;
+    padding-left: 8px;
+    font-size: 0.72rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
 }
 .bump-svg-container {
   width: 100%;
@@ -1116,11 +1234,16 @@ td.winrate {
     margin-left 0.4s cubic-bezier(0.4, 0, 0.2, 1),
     margin-right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
+/* A graph takes the whole window (up to a cap), whatever the page's column. */
 .lb-expanded {
-  margin-left: -10rem;
-  margin-right: -10rem;
-  padding-left: calc(1.5rem + 3rem);
-  padding-right: calc(1.5rem + 3rem);
+  --lb-width: min(100vw - 3rem, 112rem);
+  margin-left: calc((100% - var(--lb-width)) / 2);
+  margin-right: calc((100% - var(--lb-width)) / 2);
+}
+/* The window's content already fills it. */
+[data-theme="win95"] .lb-expanded {
+  margin-left: 0;
+  margin-right: 0;
 }
 @media (max-width: 768px) {
   .lb-expanded {
