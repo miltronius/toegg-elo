@@ -17,7 +17,7 @@ export function GoalStatCard({ goals }: { goals: GoalTally }) {
     >
       <div className="stat-label">{t("goals.label")}</div>
       <div className="stat-value" style={{ fontSize: "1.1rem" }}>
-        {fmt(goals.scored)} : {fmt(goals.received)}
+        {fmt(goals.scored)}:{fmt(goals.received)}
       </div>
       {!goals.exact && <div className="stat-sub">{t("goals.atLeast")}</div>}
     </div>

@@ -625,7 +625,7 @@ export function MatchForm({
                       <>
                         <div>{t("matchForm.headToHead")}</div>
                         <div className="font-semibold text-text mt-0.5">
-                          {headToHead.teamAWins} - {headToHead.teamBWins}
+                          {headToHead.teamAWins}:{headToHead.teamBWins}
                         </div>
                       </>
                     )}
@@ -799,7 +799,7 @@ export function MatchForm({
             <div className="text-[0.85rem]">
               <span className="text-text-light">{t("matchForm.series")} </span>
               <span className="font-semibold tabular-nums">
-                {teamAGames} - {teamBGames}
+                {teamAGames}:{teamBGames}
               </span>
               {seriesReady && (
                 <span className="ml-2 text-success font-semibold">

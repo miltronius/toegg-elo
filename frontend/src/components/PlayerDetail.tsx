@@ -618,7 +618,7 @@ export function PlayerDetail({
           <div className="stat-card">
             <div className="stat-label">{t("playerDetail.winLoss")}</div>
             <div className="stat-value" style={{ fontSize: "1.1rem" }}>
-              {effectiveStats.wins} - {effectiveStats.losses}
+              {effectiveStats.wins}:{effectiveStats.losses}
             </div>
           </div>
           <GoalStatCard goals={goals} />
@@ -631,7 +631,7 @@ export function PlayerDetail({
                 {playerMap.get(topEnemy.playerId)?.name ?? "?"}
               </div>
               <div className="stat-sub">
-                {topEnemy.wins} - {topEnemy.losses}
+                {topEnemy.wins}:{topEnemy.losses}
               </div>
             </div>
           )}
@@ -642,7 +642,7 @@ export function PlayerDetail({
                 {playerMap.get(nemesis.playerId)?.name ?? "?"}
               </div>
               <div className="stat-sub">
-                {nemesis.wins} - {nemesis.losses}
+                {nemesis.wins}:{nemesis.losses}
               </div>
             </div>
           )}

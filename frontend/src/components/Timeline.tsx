@@ -728,7 +728,7 @@ export function Timeline({
                                   {m.games && (
                                     <span className="dashboard-match-score">
                                       {aWon ? m.team_a_games : m.team_b_games}
-                                      {"-"}
+                                      {":"}
                                       {aWon ? m.team_b_games : m.team_a_games}
                                     </span>
                                   )}
